@@ -1,0 +1,3 @@
+[submodule "libs/Wimb0x"]
+	path = libs/Wimb0x
+	url = https://github.com/kroto69/Wimb0x.git

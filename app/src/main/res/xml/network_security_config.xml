@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- HTTPS wajib untuk internet. http:// hanya untuk jaringan privat (Ollama/LM Studio di LAN), divalidasi juga di form Model AI.
+     WinBox TCP 8291 bukan HTTP, tidak terpengaruh. -->
+<network-security-config>
+    <!-- Cleartext diizinkan di tingkat OS karena NSC tidak bisa menyatakan rentang IP privat;
+         app menolak http:// ke host non-privat di EndpointPolicy + interceptor OkHttp. -->
+    <base-config cleartextTrafficPermitted="true" />
+    <domain-config cleartextTrafficPermitted="true">
+        <domain includeSubdomains="false">localhost</domain>
+        <domain includeSubdomains="false">10.0.2.2</domain>
+    </domain-config>
+</network-security-config>

@@ -1,0 +1,1048 @@
+<!DOCTYPE html><html lang="id"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>SmartWimbox — Interactive App</title>
+  <script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            'paper': '#EFECE6',
+            'card': '#FFFFFF',
+            'ink': '#18181B',
+            'ink2': '#3F3F46',
+            'ink3': '#52525B',
+            'rule': '#D6D1C7',
+            'rule2': '#E9E5DD',
+            'led-off': '#D4D0C8',
+            'accent': '#F694C1',
+            'accent-ink': '#18181B',
+            'pastel-blue': '#A3B4FA',
+            'pastel-peach': '#FBC687',
+            'pastel-mint': '#7CD7B3',
+            'pastel-pink': '#F694C1',
+            'ok': '#0A7455',
+            'ok-fill': '#12A37A',
+            'warn': '#7A5B00',
+            'warn-fill': '#E0A800',
+            'crit': '#B3202A',
+            'crit-fill': '#E5383B',
+          },
+          borderRadius: {
+            'sm': '4px',
+            'DEFAULT': '10px',
+            'md': '14px',
+            'lg': '14px',
+          },
+          spacing: {
+            'gutter-xs': '4px',
+            'gutter-sm': '8px',
+            'gutter-md': '12px',
+            'gutter-lg': '14px',
+            'gutter-xl': '18px',
+          },
+          fontFamily: {
+            'sans': ['"Archivo"', 'system-ui', 'sans-serif'],
+            'mono': ['"JetBrains Mono"', 'ui-monospace', 'monospace'],
+          },
+          fontSize: {
+            'hero': ['22px', { lineHeight: '1.1', letterSpacing: '-0.015em', fontWeight: '800' }],
+            'fact': ['21px', { lineHeight: '1', letterSpacing: '-0.01em', fontWeight: '800' }],
+            'brand': ['16px', { lineHeight: '1.2', fontWeight: '800' }],
+            'body-md': ['13.5px', { lineHeight: '1.45', fontWeight: '600' }],
+            'body-sm': ['12px', { lineHeight: '1.35', fontWeight: '500' }],
+            'mono-sm': ['12px', { lineHeight: '1.2', fontWeight: '500' }],
+          },
+          boxShadow: {
+            'subtle': '0 1px 2px rgba(24, 24, 27, 0.06)',
+          }
+        }
+      }
+    };
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&amp;family=JetBrains+Mono:wght@400;500;600&amp;display=swap" rel="stylesheet">
+  <style>
+    [hidden] { display: none !important; }
+    .wide { font-variation-settings: 'wdth' 118; }
+    .wide-fact { font-variation-settings: 'wdth' 116; }
+    .led {
+      width: 10px;
+      height: 10px;
+      border-radius: 2px;
+      flex: none;
+      background: #D4D0C8;
+      box-shadow: 0 0 0 1px rgba(24, 24, 27, 0.35);
+    }
+    .led.ok { background: #12A37A; }
+    .led.warn { background: #E0A800; }
+    .led.crit { background: #E5383B; }
+    .ic { width: 24px; height: 24px; flex: none; overflow: visible; }
+    .ic.s20 { width: 20px; height: 20px; }
+    .ic.s12 { width: 12px; height: 12px; }
+    .ic .b { fill: none; stroke: #18181B; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+    .ic .l { fill: #F694C1; }
+    .ic.mute .b { stroke: #52525B; }
+    .ic.mute .l { fill: #52525B; }
+    .ic.warn .b { stroke: #7A5B00; }
+    .ic.warn .l { fill: #E0A800; }
+    .ic.ok .b { stroke: #0A7455; }
+    .ic.ok .l { fill: #12A37A; }
+    .ic.inv .b { stroke: #EFECE6; }
+    .ic.inv .l { fill: #F694C1; }
+    .seg { display: flex; gap: 2px; height: 9px; }
+    .seg i { flex: 1; border-radius: 2px; background: #D4D0C8; }
+    .seg.ok i.on { background: #12A37A; }
+    .seg.warn i.on { background: #E0A800; }
+    .nav-active { box-shadow: inset 0 3px 0 #18181B; }
+  </style>
+</head>
+<body class="bg-paper text-ink font-sans antialiased">
+  <div class="min-h-[884px] flex flex-col justify-between bg-paper" data-stitch-vh="min-h-[884px]===min-h-screen">
+
+    <!-- Top App Bar -->
+    <header class="sticky top-0 z-20 bg-paper border-b border-rule/60 px-gutter-lg pt-gutter-lg pb-gutter-sm">
+      <div class="flex items-center gap-gutter-sm">
+        <span data-mark></span>
+        <span class="font-sans text-brand wide text-ink">SmartWimbox</span>
+        <span class="flex-1"></span>
+        <button type="button" id="router-pill" aria-haspopup="dialog" aria-expanded="false" class="inline-flex items-center gap-gutter-sm h-9 px-gutter-md rounded bg-card border border-rule font-sans text-body-md text-ink hover:bg-rule2 transition-colors">
+          <span id="hdr-led" class="led ok"></span>
+          <span id="hdr-router-name">Core-1</span>
+          <span data-ic="chevron" class="s20"></span>
+        </button>
+      </div>
+    </header>
+
+    <!-- Main Content Views -->
+    <main class="flex-1 px-gutter-lg pt-gutter-md pb-24">
+
+      <!-- ==================== TAB 1: PANTAU ==================== -->
+      <div id="view-pantau" class="flex flex-col gap-gutter-md">
+        <!-- Hero Verdict & 3-Fact Card -->
+        <section class="bg-card rounded-md border border-rule overflow-hidden shadow-subtle">
+          <div class="flex items-center gap-gutter-md px-gutter-lg pt-gutter-lg pb-gutter-xs">
+            <span id="p-led" class="led ok" style="width:14px;height:14px;"></span>
+            <h1 id="p-verdict" class="font-sans text-hero wide text-ink">Jaringan stabil</h1>
+          </div>
+          <p id="p-sub" class="px-gutter-lg font-sans text-body-md font-normal text-ink2">
+            1 gangguan singkat sejak 08.10, sudah pulih.
+          </p>
+
+          <div class="grid grid-cols-3 gap-gutter-sm p-gutter-lg">
+            <div class="bg-paper rounded border border-rule p-gutter-sm flex flex-col gap-gutter-xs min-w-0">
+              <span class="w-7 h-7 rounded-sm bg-pastel-blue inline-flex items-center justify-center">
+                <span data-ic="clients" class="s20"></span>
+              </span>
+              <span id="p-clients" class="font-sans text-fact wide-fact text-ink tabular-nums">1.482</span>
+              <span class="font-mono text-mono-sm uppercase tracking-wider text-ink3">Client</span>
+            </div>
+            <div class="bg-paper rounded border border-rule p-gutter-sm flex flex-col gap-gutter-xs min-w-0">
+              <span class="w-7 h-7 rounded-sm bg-pastel-peach inline-flex items-center justify-center">
+                <span data-ic="traffic" class="s20"></span>
+              </span>
+              <span class="font-sans text-fact wide-fact text-ink tabular-nums"><span id="p-traffic">6,4</span><span class="text-body-sm font-semibold text-ink3"> Gbps</span></span>
+              <span class="font-mono text-mono-sm uppercase tracking-wider text-ink3">Trafik</span>
+            </div>
+            <div class="bg-paper rounded border border-rule p-gutter-sm flex flex-col gap-gutter-xs min-w-0">
+              <span class="w-7 h-7 rounded-sm bg-pastel-mint inline-flex items-center justify-center">
+                <span data-ic="cpu" class="s20"></span>
+              </span>
+              <span class="font-sans text-fact wide-fact text-ink tabular-nums"><span id="p-cpu">28</span><span class="text-body-sm font-semibold text-ink3">%</span></span>
+              <span class="font-mono text-mono-sm uppercase tracking-wider text-ink3">CPU</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Live Traffic Graph Card -->
+        <section class="bg-card rounded-md border border-rule p-gutter-lg shadow-subtle">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs bg-ink text-paper font-mono text-mono-sm uppercase tracking-wider px-gutter-sm py-gutter-xs rounded-sm">
+              <span data-ic="traffic" class="s12 inv"></span>
+              <span>Grafik trafik</span>
+            </span>
+            <div class="inline-flex rounded-sm border border-rule bg-paper p-0.5" role="group" aria-label="Filter arah trafik">
+              <button type="button" data-series="both" aria-pressed="true" class="series-btn px-2 py-0.5 rounded-sm bg-card text-ink font-mono text-mono-sm font-semibold shadow-sm">Semua</button>
+              <button type="button" data-series="rx" aria-pressed="false" class="series-btn px-2 py-0.5 rounded-sm text-ink3 font-mono text-mono-sm font-semibold">Unduh</button>
+              <button type="button" data-series="tx" aria-pressed="false" class="series-btn px-2 py-0.5 rounded-sm text-ink3 font-mono text-mono-sm font-semibold">Unggah</button>
+            </div>
+          </div>
+
+          <div class="mt-gutter-md rounded border border-rule2 bg-paper p-gutter-sm">
+            <svg id="pantau-svg" viewBox="0 0 320 112" class="w-full h-28 block" role="img" aria-label="Grafik trafik unduh dan unggah">
+              <line x1="28" y1="20" x2="310" y2="20" stroke="#D6D1C7" stroke-dasharray="2 3"></line>
+              <line x1="28" y1="54" x2="310" y2="54" stroke="#D6D1C7" stroke-dasharray="2 3"></line>
+              <line x1="28" y1="88" x2="310" y2="88" stroke="#D6D1C7"></line>
+              <text x="22" y="24" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="#52525B">10G</text>
+              <text x="22" y="58" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="#52525B">5G</text>
+              <text x="22" y="91" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="#52525B">0</text>
+              <path id="svg-rx-area" fill="#12A37A" fill-opacity="0.12" d="M32 46 L72 42 L112 50 L152 36 L192 40 L232 30 L272 34 L306 28 L306 88 L32 88 Z"></path>
+              <path id="svg-rx-line" fill="none" stroke="#12A37A" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" d="M32 46 L72 42 L112 50 L152 36 L192 40 L232 30 L272 34 L306 28"></path>
+              <path id="svg-tx-line" fill="none" stroke="#E0A800" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" d="M32 68 L72 64 L112 70 L152 60 L192 62 L232 56 L272 58 L306 52"></path>
+              <circle id="svg-rx-dot" cx="306" cy="28" r="3.5" fill="#12A37A"></circle>
+              <circle id="svg-tx-dot" cx="306" cy="52" r="3.5" fill="#E0A800"></circle>
+              <text x="32" y="104" font-family="JetBrains Mono, monospace" font-size="10" fill="#52525B">-60d</text>
+              <text x="168" y="104" text-anchor="middle" font-family="JetBrains Mono, monospace" font-size="10" fill="#52525B">-30d</text>
+              <text x="306" y="104" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="10" fill="#52525B">skrg</text>
+            </svg>
+          </div>
+
+          <div class="mt-gutter-sm flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-md font-mono text-mono-sm text-ink2">
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-ok-fill inline-block"></span>Unduh <strong id="lbl-rx" class="text-ink tabular-nums">4,8 Gbps</strong></span>
+              <span class="inline-flex items-center gap-1.5"><span class="w-2.5 h-2.5 rounded-sm bg-warn-fill inline-block"></span>Unggah <strong id="lbl-tx" class="text-ink tabular-nums">1,6 Gbps</strong></span>
+            </div>
+            <button type="button" id="btn-refresh-graph" class="h-8 px-gutter-sm rounded border border-rule bg-card font-mono text-mono-sm font-semibold text-ink hover:bg-paper transition-colors">
+              Segarkan
+            </button>
+          </div>
+        </section>
+
+        <!-- Client Teratas Card -->
+        <section class="bg-card rounded-md border border-rule overflow-hidden shadow-subtle">
+          <header class="flex items-center gap-gutter-sm px-gutter-lg pt-gutter-md pb-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs bg-ink text-paper font-mono text-mono-sm uppercase tracking-wider px-gutter-sm py-gutter-xs rounded-sm">
+              <span data-ic="client" class="s12 inv"></span>
+              <span>Pemakaian teratas</span>
+            </span>
+            <span class="ml-auto font-mono text-mono-sm text-ink3">/ppp active</span>
+          </header>
+
+          <div class="divide-y divide-rule2">
+            <div class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm">
+              <span class="led crit"></span>
+              <div class="flex-1 min-w-0">
+                <div class="font-sans text-body-md text-ink">budi-rt03</div>
+                <div class="font-mono text-mono-sm text-ink3">10.10.2.14 · 92 Mbps</div>
+              </div>
+              <button type="button" data-ask="Diagnosa budi-rt03" class="jump-ask h-8 px-gutter-sm rounded border border-rule bg-paper font-sans text-body-sm font-bold text-ink hover:bg-rule2 transition-colors">
+                Tanya AI
+              </button>
+            </div>
+            <div class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm">
+              <span class="led warn"></span>
+              <div class="flex-1 min-w-0">
+                <div class="font-sans text-body-md text-ink">sari-rt11</div>
+                <div class="font-mono text-mono-sm text-ink3">10.10.2.21 · 71 Mbps</div>
+              </div>
+              <button type="button" data-ask="Diagnosa sari-rt11" class="jump-ask h-8 px-gutter-sm rounded border border-rule bg-paper font-sans text-body-sm font-bold text-ink hover:bg-rule2 transition-colors">
+                Tanya AI
+              </button>
+            </div>
+            <div class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm">
+              <span class="led ok"></span>
+              <div class="flex-1 min-w-0">
+                <div class="font-sans text-body-md text-ink">andi-rt07</div>
+                <div class="font-mono text-mono-sm text-ink3">10.10.2.09 · 38 Mbps</div>
+              </div>
+              <button type="button" data-ask="Diagnosa andi-rt07" class="jump-ask h-8 px-gutter-sm rounded border border-rule bg-paper font-sans text-body-sm font-bold text-ink hover:bg-rule2 transition-colors">
+                Tanya AI
+              </button>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== TAB 2: TANYA ==================== -->
+      <div id="view-tanya" style="display:none" class="flex-col gap-gutter-md pb-16">
+        <!-- User Question Bubble -->
+        <div class="flex justify-end">
+          <div class="max-w-[82%] bg-ink text-paper rounded-md rounded-br-sm px-gutter-md py-gutter-sm shadow-subtle">
+            <p class="font-sans text-body-md font-semibold">yang boros siapa</p>
+          </div>
+        </div>
+
+        <!-- Assistant Reply -->
+        <div class="flex items-center gap-gutter-xs px-gutter-xs">
+          <span class="w-2 h-2 rounded-full bg-pastel-pink inline-block"></span>
+          <span class="font-mono text-mono-sm text-ink3">SmartWimbox · 10.02</span>
+        </div>
+
+        <section class="bg-card rounded-md border border-rule overflow-hidden shadow-subtle">
+          <div class="flex items-center gap-gutter-md px-gutter-lg py-gutter-md">
+            <span class="led warn" style="width:14px;height:14px;"></span>
+            <h2 class="font-sans text-hero wide text-ink flex-1">1 client hampir penuh</h2>
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-pastel-peach font-mono text-mono-sm font-semibold text-ink flex-none">Waspada</span>
+          </div>
+        </section>
+
+        <section class="bg-card rounded-md border border-rule overflow-hidden shadow-subtle">
+          <header class="flex items-center gap-gutter-sm px-gutter-lg pt-gutter-md pb-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs bg-ink text-paper font-mono text-mono-sm uppercase tracking-wider px-gutter-sm py-gutter-xs rounded-sm">
+              <span data-ic="traffic" class="s12 inv"></span>
+              <span>Top 3 trafik</span>
+            </span>
+            <span class="ml-auto font-mono text-mono-sm text-ink3">/ppp active · 3s</span>
+          </header>
+
+          <div class="divide-y divide-rule2">
+            <div class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm">
+              <span class="font-mono text-mono-sm text-ink3 w-6 tabular-nums">01</span>
+              <span class="led crit"></span>
+              <span class="font-sans text-body-md text-ink flex-1">budi-rt03</span>
+              <span class="font-mono text-body-md font-bold text-crit tabular-nums">92 Mbps</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm">
+              <span class="font-mono text-mono-sm text-ink3 w-6 tabular-nums">02</span>
+              <span class="led warn"></span>
+              <span class="font-sans text-body-md text-ink flex-1">sari-rt11</span>
+              <span class="font-mono text-body-md font-bold text-warn tabular-nums">71 Mbps</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm">
+              <span class="font-mono text-mono-sm text-ink3 w-6 tabular-nums">03</span>
+              <span class="led ok"></span>
+              <span class="font-sans text-body-md text-ink flex-1">andi-rt07</span>
+              <span class="font-mono text-body-md font-bold text-ink tabular-nums">38 Mbps</span>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-sm px-gutter-lg py-gutter-md">
+            <button type="button" data-action="Detail sesi budi-rt03: 42 koneksi aktif ke CDN video" class="tanya-action-btn h-10 px-gutter-sm rounded border border-rule bg-card inline-flex items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink hover:bg-paper transition-colors">
+              <span data-ic="client" class="s20"></span>
+              <span>Detail</span>
+            </button>
+            <button type="button" data-action="Queue budi-rt03 dibatasi ke 25 Mbps (simple-queue)" class="tanya-action-btn h-10 px-gutter-sm rounded bg-ink text-paper inline-flex items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold hover:opacity-90 transition-opacity">
+              <span data-ic="gauge" class="s20 inv"></span>
+              <span>Batasi</span>
+            </button>
+            <button type="button" data-action="budi-rt03 disematkan ke layar Pantau" class="tanya-action-btn h-10 px-gutter-sm rounded border border-rule bg-card inline-flex items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink hover:bg-paper transition-colors">
+              <span data-ic="pin" class="s20"></span>
+              <span>Sematkan</span>
+            </button>
+          </div>
+        </section>
+
+        <div id="tanya-feedback" style="display:none" class="rounded-md border border-rule bg-card px-gutter-lg py-gutter-sm items-center justify-between gap-gutter-sm">
+          <span id="tanya-fb-text" class="font-mono text-mono-sm text-ink"></span>
+          <span class="px-gutter-sm py-gutter-xs rounded-sm bg-pastel-mint font-mono text-mono-sm font-semibold text-ink flex-none">OK</span>
+        </div>
+
+        <div id="chat-dynamic" class="flex flex-col gap-gutter-md"></div>
+
+        <!-- Quick Follow-up Chips -->
+        <section class="flex flex-wrap gap-gutter-sm" aria-label="Pertanyaan cepat">
+          <button type="button" data-prompt="Diagnosa budi-rt03" class="prompt-chip h-9 px-gutter-md rounded-sm border border-rule bg-card inline-flex items-center gap-gutter-sm font-sans text-body-sm font-semibold text-ink hover:bg-rule2 transition-colors">
+            <span data-ic="search" class="s20"></span>
+            <span>Diagnosa budi-rt03</span>
+          </button>
+          <button type="button" data-prompt="Cek ping gateway" class="prompt-chip h-9 px-gutter-md rounded-sm border border-rule bg-card inline-flex items-center gap-gutter-sm font-sans text-body-sm font-semibold text-ink hover:bg-rule2 transition-colors">
+            <span data-ic="latency" class="s20"></span>
+            <span>Cek ping gateway</span>
+          </button>
+          <button type="button" data-prompt="Status CPU dan RAM" class="prompt-chip h-9 px-gutter-md rounded-sm border border-rule bg-card inline-flex items-center gap-gutter-sm font-sans text-body-sm font-semibold text-ink hover:bg-rule2 transition-colors">
+            <span data-ic="cpu" class="s20"></span>
+            <span>Status CPU</span>
+          </button>
+        </section>
+      </div>
+
+      <!-- ==================== TAB 3: RIWAYAT ==================== -->
+      <div id="view-riwayat" style="display:none" class="flex-col gap-gutter-md">
+        <!-- Filter Chips -->
+        <section class="flex items-center gap-gutter-sm" aria-label="Filter riwayat">
+          <button type="button" data-filter="all" aria-pressed="true" class="hist-chip h-9 px-gutter-md rounded-sm bg-ink text-paper font-sans text-body-sm font-bold transition-colors">Semua</button>
+          <button type="button" data-filter="report" aria-pressed="false" class="hist-chip h-9 px-gutter-md rounded-sm border border-rule bg-card text-ink font-sans text-body-sm font-semibold hover:bg-rule2 transition-colors">Laporan</button>
+          <button type="button" data-filter="log" aria-pressed="false" class="hist-chip h-9 px-gutter-md rounded-sm border border-rule bg-card text-ink font-sans text-body-sm font-semibold hover:bg-rule2 transition-colors">Pola log</button>
+        </section>
+
+        <!-- Laporan Monitoring Card -->
+        <section id="sec-report" class="bg-card rounded-md border border-rule overflow-hidden shadow-subtle">
+          <header class="flex items-center gap-gutter-sm px-gutter-lg pt-gutter-md pb-gutter-xs">
+            <span class="inline-flex items-center gap-gutter-xs bg-ink text-paper font-mono text-mono-sm uppercase tracking-wider px-gutter-sm py-gutter-xs rounded-sm">
+              <span data-ic="report" class="s12 inv"></span>
+              <span>Laporan monitoring</span>
+            </span>
+            <span class="ml-auto font-mono text-mono-sm text-ink3">selesai 10.02</span>
+          </header>
+
+          <div class="flex items-center gap-gutter-md px-gutter-lg pt-gutter-sm pb-gutter-xs">
+            <span class="led ok" style="width:14px;height:14px;"></span>
+            <h2 id="report-title" class="font-sans text-hero wide text-ink">Stabil, 1 gangguan</h2>
+          </div>
+          <div class="flex items-center justify-between gap-gutter-sm px-gutter-lg pb-gutter-md">
+            <p id="report-subtitle" class="font-sans text-body-md font-normal text-ink2">Dipantau 2 jam, 08.00–10.00.</p>
+            <div class="inline-flex rounded-sm border border-rule bg-paper p-0.5 flex-none" role="group" aria-label="Rentang waktu laporan">
+              <button type="button" data-range="2h" aria-pressed="true" class="range-btn px-2 py-1 rounded-sm bg-card text-ink font-mono text-mono-sm font-semibold shadow-sm">2J</button>
+              <button type="button" data-range="24h" aria-pressed="false" class="range-btn px-2 py-1 rounded-sm text-ink3 font-mono text-mono-sm font-semibold hover:text-ink">24J</button>
+              <button type="button" data-range="7d" aria-pressed="false" class="range-btn px-2 py-1 rounded-sm text-ink3 font-mono text-mono-sm font-semibold hover:text-ink">7H</button>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-2 gap-gutter-sm px-gutter-lg pb-gutter-md">
+            <div class="bg-paper rounded border border-rule p-gutter-sm flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm font-mono text-mono-sm uppercase tracking-wider text-ink3">
+                <span class="w-7 h-7 rounded-sm bg-pastel-blue inline-flex items-center justify-center flex-none"><span data-ic="latency" class="s20"></span></span>
+                <span>Ping rata</span>
+              </div>
+              <span class="font-sans text-fact wide-fact text-ink tabular-nums"><span id="m-ping">18</span> <span class="text-body-sm font-semibold text-ink3">ms</span></span>
+              <div class="seg ok"><i class="on"></i><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="bg-paper rounded border border-rule p-gutter-sm flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm font-mono text-mono-sm uppercase tracking-wider text-ink3">
+                <span class="w-7 h-7 rounded-sm bg-pastel-mint inline-flex items-center justify-center flex-none"><span data-ic="wan" class="s20"></span></span>
+                <span>Loss</span>
+              </div>
+              <span class="font-sans text-fact wide-fact text-ink tabular-nums"><span id="m-loss">0,4</span> <span class="text-body-sm font-semibold text-ink3">%</span></span>
+              <div class="seg ok"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i></div>
+            </div>
+            <div class="bg-paper rounded border border-rule p-gutter-sm flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm font-mono text-mono-sm uppercase tracking-wider text-ink3">
+                <span class="w-7 h-7 rounded-sm bg-pastel-pink inline-flex items-center justify-center flex-none"><span data-ic="uptime" class="s20"></span></span>
+                <span>Uptime</span>
+              </div>
+              <span class="font-sans text-fact wide-fact text-ink tabular-nums"><span id="m-uptime">99,9</span> <span class="text-body-sm font-semibold text-ink3">%</span></span>
+              <div class="seg ok"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i></div>
+            </div>
+            <div class="bg-paper rounded border border-rule p-gutter-sm flex flex-col gap-gutter-xs">
+              <div class="flex items-center gap-gutter-sm font-mono text-mono-sm uppercase tracking-wider text-ink3">
+                <span class="w-7 h-7 rounded-sm bg-pastel-peach inline-flex items-center justify-center flex-none"><span data-ic="traffic" class="s20"></span></span>
+                <span>Puncak</span>
+              </div>
+              <span class="font-sans text-fact wide-fact text-ink tabular-nums"><span id="m-peak">7,1</span> <span class="text-body-sm font-semibold text-ink3">Gbps</span></span>
+              <div class="seg warn"><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i class="on"></i><i></i><i></i><i></i></div>
+            </div>
+          </div>
+
+          <div class="grid grid-cols-3 gap-gutter-sm px-gutter-lg pb-gutter-lg">
+            <button type="button" data-export="Laporan PDF siap (Core-1_10-02.pdf)" class="export-btn h-10 px-gutter-sm rounded bg-ink text-paper inline-flex items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold hover:opacity-90 transition-opacity">
+              <span data-ic="download" class="s20 inv"></span>
+              <span>PDF</span>
+            </button>
+            <button type="button" data-export="Data CSV diekspor (48 baris log)" class="export-btn h-10 px-gutter-sm rounded border border-rule bg-card inline-flex items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink hover:bg-paper transition-colors">
+              <span data-ic="table" class="s20"></span>
+              <span>CSV</span>
+            </button>
+            <button type="button" data-export="Ringkasan laporan disalin ke papan klip" class="export-btn h-10 px-gutter-sm rounded border border-rule bg-card inline-flex items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink hover:bg-paper transition-colors">
+              <span data-ic="share" class="s20"></span>
+              <span>Bagikan</span>
+            </button>
+          </div>
+
+          <div id="export-feedback" style="display:none" class="mx-gutter-lg mb-gutter-lg rounded-sm border border-rule bg-paper px-gutter-md py-gutter-sm items-center justify-between gap-gutter-sm">
+            <span id="export-text" class="font-mono text-mono-sm text-ink"></span>
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-pastel-mint font-mono text-mono-sm font-semibold text-ink">OK</span>
+          </div>
+        </section>
+
+        <!-- Pola Log Router Card -->
+        <section id="sec-log" class="bg-card rounded-md border border-rule overflow-hidden shadow-subtle">
+          <header class="flex items-center gap-gutter-sm px-gutter-lg pt-gutter-md pb-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs bg-ink text-paper font-mono text-mono-sm uppercase tracking-wider px-gutter-sm py-gutter-xs rounded-sm">
+              <span data-ic="log" class="s12 inv"></span>
+              <span>Pola log</span>
+            </span>
+            <span class="ml-auto font-mono text-mono-sm text-ink3">ketuk untuk detail</span>
+          </header>
+
+          <div class="divide-y divide-rule2">
+            <div>
+              <button type="button" aria-expanded="false" class="log-toggle w-full text-left flex items-start gap-gutter-md px-gutter-lg py-gutter-md hover:bg-paper/60 transition-colors">
+                <span class="px-1.5 py-0.5 rounded-sm bg-pastel-pink font-mono text-mono-sm font-semibold text-ink w-11 text-center flex-none tabular-nums">x 12</span>
+                <span data-ic="plug" class="s20 mt-0.5"></span>
+                <div class="flex-1 min-w-0">
+                  <div class="font-sans text-body-md text-ink">pppoe session timeout</div>
+                  <div class="font-sans text-body-sm text-ink3">Terakhir 08.09 · 3 client berbeda</div>
+                </div>
+                <span data-ic="chevron" class="s20 mute log-chev transition-transform"></span>
+              </button>
+              <div style="display:none" class="log-detail px-gutter-lg pb-gutter-md">
+                <div class="rounded-sm bg-paper border border-rule p-gutter-sm font-mono text-mono-sm text-ink2 flex flex-col gap-1">
+                  <div>08.09 · budi-rt03 (10.10.2.14)</div>
+                  <div>08.05 · sari-rt11 (10.10.2.21)</div>
+                  <div>08.02 · andi-rt07 (10.10.2.09)</div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <button type="button" aria-expanded="false" class="log-toggle w-full text-left flex items-start gap-gutter-md px-gutter-lg py-gutter-md hover:bg-paper/60 transition-colors">
+                <span class="px-1.5 py-0.5 rounded-sm bg-pastel-peach font-mono text-mono-sm font-semibold text-ink w-11 text-center flex-none tabular-nums">x 4</span>
+                <span data-ic="alert" class="warn s20 mt-0.5"></span>
+                <div class="flex-1 min-w-0">
+                  <div class="font-sans text-body-md text-ink">sfp-sfpplus1 link flap</div>
+                  <div class="font-sans text-body-sm text-ink3">Terakhir 08.10</div>
+                </div>
+                <span data-ic="chevron" class="s20 mute log-chev transition-transform"></span>
+              </button>
+              <div style="display:none" class="log-detail px-gutter-lg pb-gutter-md">
+                <div class="rounded-sm bg-paper border border-rule p-gutter-sm font-mono text-mono-sm text-ink2 flex flex-col gap-1">
+                  <div>08.10 · link down lalu up (1,2 detik)</div>
+                  <div>08.04 · auto-negotiation 10G-SR</div>
+                </div>
+              </div>
+            </div>
+
+            <div>
+              <button type="button" aria-expanded="false" class="log-toggle w-full text-left flex items-start gap-gutter-md px-gutter-lg py-gutter-md hover:bg-paper/60 transition-colors">
+                <span class="px-1.5 py-0.5 rounded-sm bg-pastel-blue font-mono text-mono-sm font-semibold text-ink w-11 text-center flex-none tabular-nums">x 1</span>
+                <span data-ic="key" class="s20 mt-0.5"></span>
+                <div class="flex-1 min-w-0">
+                  <div class="font-sans text-body-md text-ink">login dari 10.0.0.12</div>
+                  <div class="font-sans text-body-sm text-ink3">Admin · 09.31</div>
+                </div>
+                <span data-ic="chevron" class="s20 mute log-chev transition-transform"></span>
+              </button>
+              <div style="display:none" class="log-detail px-gutter-lg pb-gutter-md">
+                <div class="rounded-sm bg-paper border border-rule p-gutter-sm font-mono text-mono-sm text-ink2">
+                  09.31 · winbox via ether2-mgmt (berhasil)
+                </div>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+
+      <!-- ==================== TAB 4: ROUTER ==================== -->
+      <div id="view-router" style="display:none" class="flex-col gap-gutter-md">
+        <!-- Hardware & System Info Card -->
+        <section class="bg-card rounded-md border border-rule p-gutter-lg shadow-subtle">
+          <div class="flex items-center justify-between gap-gutter-sm">
+            <div class="flex items-center gap-gutter-sm">
+              <span class="w-9 h-9 rounded-sm bg-pastel-blue inline-flex items-center justify-center flex-none">
+                <span data-ic="router" class="s20"></span>
+              </span>
+              <div>
+                <h2 id="r-model" class="font-sans text-hero wide text-ink">Core-1 · RB750Gr3</h2>
+                <p id="r-os" class="font-mono text-mono-sm text-ink3">RouterOS v7.16.1 · 103.24.12.1</p>
+              </div>
+            </div>
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-pastel-mint font-mono text-mono-sm font-semibold text-ink">Online</span>
+          </div>
+
+          <div class="mt-gutter-md grid grid-cols-3 gap-gutter-sm">
+            <div class="bg-paper rounded border border-rule p-gutter-sm">
+              <div class="font-mono text-mono-sm text-ink3">RAM</div>
+              <div id="r-ram" class="font-sans text-body-md font-bold text-ink tabular-nums mt-0.5">142 / 256 MB</div>
+            </div>
+            <div class="bg-paper rounded border border-rule p-gutter-sm">
+              <div class="font-mono text-mono-sm text-ink3">Uptime</div>
+              <div id="r-uptime" class="font-sans text-body-md font-bold text-ink tabular-nums mt-0.5">14h 06j</div>
+            </div>
+            <div class="bg-paper rounded border border-rule p-gutter-sm">
+              <div class="font-mono text-mono-sm text-ink3">Suhu</div>
+              <div id="r-temp" class="font-sans text-body-md font-bold text-ink tabular-nums mt-0.5">44 C</div>
+            </div>
+          </div>
+        </section>
+
+        <!-- Interface Status List -->
+        <section class="bg-card rounded-md border border-rule overflow-hidden shadow-subtle">
+          <header class="flex items-center gap-gutter-sm px-gutter-lg pt-gutter-md pb-gutter-sm">
+            <span class="inline-flex items-center gap-gutter-xs bg-ink text-paper font-mono text-mono-sm uppercase tracking-wider px-gutter-sm py-gutter-xs rounded-sm">
+              <span data-ic="plug" class="s12 inv"></span>
+              <span>Interface</span>
+            </span>
+            <span class="ml-auto font-mono text-mono-sm text-ink3">4 port aktif</span>
+          </header>
+
+          <div class="divide-y divide-rule2">
+            <div class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm">
+              <span class="led ok"></span>
+              <div class="flex-1 min-w-0">
+                <div class="font-sans text-body-md text-ink">ether1-wan</div>
+                <div class="font-mono text-mono-sm text-ink3">1 Gbps · RX 4,8G / TX 1,6G</div>
+              </div>
+              <span class="px-gutter-sm py-0.5 rounded-sm bg-pastel-mint font-mono text-mono-sm font-semibold text-ink">UP</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm">
+              <span class="led ok"></span>
+              <div class="flex-1 min-w-0">
+                <div class="font-sans text-body-md text-ink">sfp-sfpplus1</div>
+                <div class="font-mono text-mono-sm text-ink3">10 Gbps · Distribusi</div>
+              </div>
+              <span class="px-gutter-sm py-0.5 rounded-sm bg-pastel-mint font-mono text-mono-sm font-semibold text-ink">UP</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm">
+              <span class="led ok"></span>
+              <div class="flex-1 min-w-0">
+                <div class="font-sans text-body-md text-ink">ether2-mgmt</div>
+                <div class="font-mono text-mono-sm text-ink3">100 Mbps · Admin</div>
+              </div>
+              <span class="px-gutter-sm py-0.5 rounded-sm bg-pastel-blue font-mono text-mono-sm font-semibold text-ink">MGMT</span>
+            </div>
+            <div class="flex items-center gap-gutter-sm px-gutter-lg py-gutter-sm">
+              <span class="led ok"></span>
+              <div class="flex-1 min-w-0">
+                <div class="font-sans text-body-md text-ink">bridge-lan</div>
+                <div class="font-mono text-mono-sm text-ink3">PPPoE Server · 1.482 sesi</div>
+              </div>
+              <span class="px-gutter-sm py-0.5 rounded-sm bg-pastel-mint font-mono text-mono-sm font-semibold text-ink">UP</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- Router Quick Controls -->
+        <section class="bg-card rounded-md border border-rule p-gutter-lg shadow-subtle">
+          <h3 class="font-sans text-body-md font-bold text-ink">Kontrol cepat</h3>
+          <div class="mt-gutter-sm grid grid-cols-3 gap-gutter-sm">
+            <button type="button" data-router-act="Ping gateway 103.24.12.1: 11 ms (0% loss)" class="router-act-btn h-10 px-gutter-sm rounded bg-ink text-paper inline-flex items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold hover:opacity-90 transition-opacity">
+              <span data-ic="latency" class="s20 inv"></span>
+              <span>Ping</span>
+            </button>
+            <button type="button" data-router-act="Backup konfigurasi tersimpan (core1.backup)" class="router-act-btn h-10 px-gutter-sm rounded border border-rule bg-card inline-flex items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink hover:bg-paper transition-colors">
+              <span data-ic="download" class="s20"></span>
+              <span>Backup</span>
+            </button>
+            <button type="button" data-router-act="Ganti perangkat dari daftar router" id="btn-open-switcher" class="h-10 px-gutter-sm rounded border border-rule bg-card inline-flex items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink hover:bg-paper transition-colors">
+              <span data-ic="router" class="s20"></span>
+              <span>Ganti</span>
+            </button>
+          </div>
+          <div id="router-feedback" style="display:none" class="mt-gutter-md rounded-sm border border-rule bg-paper px-gutter-md py-gutter-sm items-center justify-between gap-gutter-sm">
+            <span id="router-fb-text" class="font-mono text-mono-sm text-ink"></span>
+            <span class="px-gutter-sm py-gutter-xs rounded-sm bg-pastel-mint font-mono text-mono-sm font-semibold text-ink flex-none">OK</span>
+          </div>
+        </section>
+      </div>
+
+    </main>
+
+    <!-- Docked Chat Input Bar (Visible only on Tanya tab) -->
+    <div id="tanya-dock" style="display:none" class="fixed bottom-16 inset-x-0 z-20 bg-paper border-t border-rule px-gutter-lg py-gutter-sm">
+      <form id="ask-form" class="flex items-center gap-gutter-sm">
+        <label for="ask-input" class="sr-only">Tanya tentang router atau trafik</label>
+        <input id="ask-input" type="text" placeholder="Tanya router, trafik, atau client..." class="flex-1 h-10 px-gutter-md rounded bg-card border border-rule font-sans text-body-md text-ink placeholder:text-ink3 focus:outline-none focus:border-ink focus-visible:ring-2 focus-visible:ring-ink">
+        <button type="submit" aria-label="Kirim pertanyaan" class="w-10 h-10 rounded bg-ink text-paper inline-flex items-center justify-center flex-none hover:opacity-90 transition-opacity">
+          <span data-ic="send" class="s20 inv"></span>
+        </button>
+      </form>
+    </div>
+
+    <!-- Bottom Navigation -->
+    <nav aria-label="Navigasi utama" class="fixed bottom-0 inset-x-0 z-20 grid grid-cols-4 border-t border-rule bg-paper">
+      <button type="button" data-tab="pantau" aria-current="page" class="tab-btn nav-active h-16 flex flex-col items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink">
+        <span data-ic="pantau"></span>
+        <span>Pantau</span>
+      </button>
+      <button type="button" data-tab="tanya" class="tab-btn h-16 flex flex-col items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink3">
+        <span data-ic="tanya" class="mute"></span>
+        <span>Tanya</span>
+      </button>
+      <button type="button" data-tab="riwayat" class="tab-btn h-16 flex flex-col items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink3">
+        <span data-ic="riwayat" class="mute"></span>
+        <span>Riwayat</span>
+      </button>
+      <button type="button" data-tab="router" class="tab-btn h-16 flex flex-col items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink3">
+        <span data-ic="router" class="mute"></span>
+        <span>Router</span>
+      </button>
+    </nav>
+
+    <!-- Router Switcher Modal -->
+    <div id="router-modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="modal-title" class="fixed inset-0 z-30 bg-ink/40 items-end justify-center p-gutter-lg">
+      <div class="w-full max-w-sm bg-card rounded-md border border-rule p-gutter-lg shadow-subtle flex flex-col gap-gutter-md">
+        <div class="flex items-center justify-between">
+          <h2 id="modal-title" class="font-sans text-brand wide text-ink">Pilih Router</h2>
+          <button type="button" id="btn-close-modal" class="h-8 px-gutter-sm rounded border border-rule bg-paper font-mono text-mono-sm font-semibold text-ink">Tutup</button>
+        </div>
+        <div class="flex flex-col gap-gutter-sm">
+          <button type="button" data-router="core1" class="router-choice w-full text-left p-gutter-md rounded border border-ink bg-paper flex items-center gap-gutter-sm">
+            <span class="led ok"></span>
+            <div class="flex-1">
+              <div class="font-sans text-body-md font-bold text-ink">Core-1 · RB750Gr3</div>
+              <div class="font-mono text-mono-sm text-ink3">1.482 client · 6,4 Gbps</div>
+            </div>
+            <span class="px-gutter-sm py-0.5 rounded-sm bg-pastel-mint font-mono text-mono-sm font-semibold text-ink">Aktif</span>
+          </button>
+          <button type="button" data-router="dist2" class="router-choice w-full text-left p-gutter-md rounded border border-rule bg-card hover:bg-paper flex items-center gap-gutter-sm">
+            <span class="led ok"></span>
+            <div class="flex-1">
+              <div class="font-sans text-body-md font-bold text-ink">Distribusi-2 · CCR1009</div>
+              <div class="font-mono text-mono-sm text-ink3">840 client · 3,9 Gbps</div>
+            </div>
+          </button>
+          <button type="button" data-router="edge3" class="router-choice w-full text-left p-gutter-md rounded border border-rule bg-card hover:bg-paper flex items-center gap-gutter-sm">
+            <span class="led warn"></span>
+            <div class="flex-1">
+              <div class="font-sans text-body-md font-bold text-ink">Edge-3 · hEX S</div>
+              <div class="font-mono text-mono-sm text-ink3">312 client · CPU 64%</div>
+            </div>
+          </button>
+        </div>
+      </div>
+    </div>
+
+  </div>
+
+  <script>
+    (function () {
+      var ICONS = {
+        pantau: { body: "M3 6a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z M9 21h6 M12 17v4 M6.5 12l3-3.5 2.5 2 2.5-3.5", led: "M16.4 6.4h2.4v2.4h-2.4z" },
+        tanya: { body: "M4 6a2 2 0 0 1 2-2h12a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2h-7l-4 4v-4H6a2 2 0 0 1-2-2z M8 8.5h8 M8 12h3", led: "M13.8 10.8h2.4v2.4h-2.4z" },
+        riwayat: { body: "M4 12a8 8 0 1 0 2.4-5.7 M4 4v4.5h4.5 M12 8v4.5l3 1.8", led: "" },
+        router: { body: "M3.5 15a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z M7 13V8 M17 13V8 M12 13V5.5 M11 17h6.5", led: "M6 15.8h2.4v2.4h-2.4z" },
+        clients: { body: "M9 11a3.4 3.4 0 1 0 0-6.8 3.4 3.4 0 0 0 0 6.8z M3 20c.4-3.3 2.9-5.2 6-5.2s5.6 1.9 6 5.2 M15.3 4.6a3.4 3.4 0 0 1 0 6.3 M18 14.9c1.7.6 2.8 2.2 3 5.1", led: "" },
+        client: { body: "M12 11.5a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6z M4.5 20.5c.4-3.6 3.4-6 7.5-6s7.1 2.4 7.5 6", led: "M17.4 4.2h2.4v2.4h-2.4z" },
+        traffic: { body: "M8 19.5V5 M4.5 8.5 8 5l3.5 3.5 M16 4.5V19 M12.5 15.5 16 19l3.5-3.5", led: "" },
+        cpu: { body: "M8 6.5h8a1.5 1.5 0 0 1 1.5 1.5v8a1.5 1.5 0 0 1-1.5 1.5H8A1.5 1.5 0 0 1 6.5 16V8A1.5 1.5 0 0 1 8 6.5z M10 3v3.5 M14 3v3.5 M10 17.5V21 M14 17.5V21 M3 10h3.5 M3 14h3.5 M17.5 10H21 M17.5 14H21", led: "M10.8 10.8h2.4v2.4h-2.4z" },
+        gauge: { body: "M4.6 17.5a8 8 0 1 1 14.8 0 M12 15.5l3.8-4.8", led: "M10.8 14.3h2.4v2.4h-2.4z" },
+        pin: { body: "M9 4h6l-.8 5 3 3v1.5H6.8V12l3-3z M12 13.5V20", led: "" },
+        search: { body: "M11 17.5a6.5 6.5 0 1 0 0-13 6.5 6.5 0 0 0 0 13z M16 16l4.5 4.5", led: "" },
+        send: { body: "M4 12 20 4l-4 16-4.5-6.5z M11.5 13.5 20 4", led: "" },
+        report: { body: "M7 3h7l5 5v11a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z M14 3v5h5 M12.8 12.8h2.7 M8.5 17h7", led: "M8.5 11.6h2.4v2.4h-2.4z" },
+        latency: { body: "M12 21a7.5 7.5 0 1 0 0-15 7.5 7.5 0 0 0 0 15z M9.5 3h5 M12 3v3 M18 7l1.5-1.5 M12 13.5l3-3.5", led: "M10.8 16.2h2.4v2.4h-2.4z" },
+        wan: { body: "M12 20a8 8 0 1 0 0-16 8 8 0 0 0 0 16z M4 12h16 M12 4c2.4 2.3 3.5 5 3.5 8s-1.1 5.7-3.5 8c-2.4-2.3-3.5-5-3.5-8s1.1-5.7 3.5-8z", led: "" },
+        uptime: { body: "M12 3.5v8 M7 6.5a7.5 7.5 0 1 0 10 0", led: "M10.8 14.4h2.4v2.4h-2.4z" },
+        download: { body: "M12 4v11 M7.5 10.8 12 15.3l4.5-4.5 M5 20h14", led: "" },
+        table: { body: "M4 6a1 1 0 0 1 1-1h14a1 1 0 0 1 1 1v12a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z M4 10h16 M4 14.5h16 M10 10v9", led: "" },
+        share: { body: "M3.4 12a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z M15.4 5.5a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z M15.4 18.5a2.6 2.6 0 1 0 5.2 0a2.6 2.6 0 1 0 -5.2 0z M8.3 10.8 15.7 6.7 M8.3 13.2 15.7 17.3", led: "" },
+        log: { body: "M9.5 6.5H20 M9.5 12H20 M9.5 17.5H16", led: "M4 5.3h2.4v2.4h-2.4z M4 10.8h2.4v2.4h-2.4z M4 16.3h2.4v2.4h-2.4z" },
+        plug: { body: "M9 3v4 M15 3v4 M7 7h10v3.5a5 5 0 0 1-10 0z M12 15.5V21", led: "M10.8 8.9h2.4v2.4h-2.4z" },
+        alert: { body: "M10.3 4.6 3.2 17.2A2 2 0 0 0 4.9 20.2h14.2a2 2 0 0 0 1.7-3L13.7 4.6a2 2 0 0 0-3.4 0z M12 9.5v3.8", led: "M10.8 15.4h2.4v2.4h-2.4z" },
+        key: { body: "M8 19.3a3.8 3.8 0 1 0 0-7.6 3.8 3.8 0 0 0 0 7.6z M10.8 12.8 19 4.6 M16 7.6l2.4 2.4", led: "M6.9 14.4h2.2v2.2h-2.2z" },
+        chevron: { body: "M6 9l6 6 6-6", led: "" }
+      };
+      var MARK = '<svg class="block" width="26" height="26" viewBox="0 0 26 26" aria-hidden="true"><rect width="26" height="26" rx="7" fill="#18181B"/><rect x="5" y="15" width="3.2" height="6" rx="1" fill="#fff"/><rect x="10" y="11.5" width="3.2" height="9.5" rx="1" fill="#fff"/><rect x="15" y="8" width="3.2" height="13" rx="1" fill="#fff"/><rect x="20" y="4.6" width="2.2" height="2.2" fill="#F694C1"/></svg>';
+
+      document.querySelectorAll('[data-ic]').forEach(function (el) {
+        var name = el.getAttribute('data-ic');
+        var d = ICONS[name];
+        if (!d) return;
+        var cls = 'ic ' + el.className;
+        var svg = '<svg class="' + cls.trim() + '" viewBox="0 0 24 24" aria-hidden="true"><path class="b" d="' + d.body + '"/>' + (d.led ? '<path class="l" d="' + d.led + '"/>' : '') + '</svg>';
+        var wrap = document.createElement('span');
+        wrap.innerHTML = svg;
+        el.replaceWith(wrap.firstChild);
+      });
+      document.querySelectorAll('[data-mark]').forEach(function (el) { el.outerHTML = MARK; });
+
+      // ---- Tab Navigation ----
+      var views = {
+        pantau: document.getElementById('view-pantau'),
+        tanya: document.getElementById('view-tanya'),
+        riwayat: document.getElementById('view-riwayat'),
+        router: document.getElementById('view-router')
+      };
+      var tanyaDock = document.getElementById('tanya-dock');
+      var tabBtns = document.querySelectorAll('.tab-btn');
+
+      function switchTab(target) {
+        Object.keys(views).forEach(function (k) {
+          views[k].style.display = k === target ? 'flex' : 'none';
+        });
+        tanyaDock.style.display = target === 'tanya' ? 'block' : 'none';
+        tabBtns.forEach(function (btn) {
+          var active = btn.getAttribute('data-tab') === target;
+          btn.setAttribute('aria-current', active ? 'page' : 'false');
+          btn.className = active
+            ? 'tab-btn nav-active h-16 flex flex-col items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink'
+            : 'tab-btn h-16 flex flex-col items-center justify-center gap-gutter-xs font-sans text-body-sm font-bold text-ink3';
+          var svg = btn.querySelector('svg');
+          if (svg) {
+            if (active) svg.classList.remove('mute');
+            else svg.classList.add('mute');
+          }
+        });
+        window.scrollTo({ top: 0, behavior: 'auto' });
+      }
+      tabBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          switchTab(btn.getAttribute('data-tab'));
+        });
+      });
+
+      // ---- Pantau: Traffic Graph Series & Refresh ----
+      var rxArea = document.getElementById('svg-rx-area');
+      var rxLine = document.getElementById('svg-rx-line');
+      var txLine = document.getElementById('svg-tx-line');
+      var rxDot = document.getElementById('svg-rx-dot');
+      var txDot = document.getElementById('svg-tx-dot');
+
+      document.querySelectorAll('.series-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var s = btn.getAttribute('data-series');
+          document.querySelectorAll('.series-btn').forEach(function (b) {
+            var act = b === btn;
+            b.setAttribute('aria-pressed', String(act));
+            b.className = act
+              ? 'series-btn px-2 py-0.5 rounded-sm bg-card text-ink font-mono text-mono-sm font-semibold shadow-sm'
+              : 'series-btn px-2 py-0.5 rounded-sm text-ink3 font-mono text-mono-sm font-semibold';
+          });
+          var showRx = s === 'both' || s === 'rx';
+          var showTx = s === 'both' || s === 'tx';
+          rxArea.style.display = showRx ? '' : 'none';
+          rxLine.style.display = showRx ? '' : 'none';
+          rxDot.style.display = showRx ? '' : 'none';
+          txLine.style.display = showTx ? '' : 'none';
+          txDot.style.display = showTx ? '' : 'none';
+        });
+      });
+
+      var tickToggle = false;
+      document.getElementById('btn-refresh-graph').addEventListener('click', function () {
+        tickToggle = !tickToggle;
+        var rxVal = tickToggle ? '5,1 Gbps' : '4,8 Gbps';
+        var txVal = tickToggle ? '1,8 Gbps' : '1,6 Gbps';
+        document.getElementById('lbl-rx').textContent = rxVal;
+        document.getElementById('lbl-tx').textContent = txVal;
+        document.getElementById('p-traffic').textContent = tickToggle ? '6,9' : '6,4';
+        var yRx = tickToggle ? 24 : 28;
+        var yTx = tickToggle ? 48 : 52;
+        rxLine.setAttribute('d', 'M32 46 L72 42 L112 50 L152 36 L192 40 L232 30 L272 34 L306 ' + yRx);
+        rxArea.setAttribute('d', 'M32 46 L72 42 L112 50 L152 36 L192 40 L232 30 L272 34 L306 ' + yRx + ' L306 88 L32 88 Z');
+        rxDot.setAttribute('cy', String(yRx));
+        txLine.setAttribute('d', 'M32 68 L72 64 L112 70 L152 60 L192 62 L232 56 L272 58 L306 ' + yTx);
+        txDot.setAttribute('cy', String(yTx));
+      });
+
+      // Jump from Pantau client row to Tanya AI
+      document.querySelectorAll('.jump-ask').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var prompt = btn.getAttribute('data-ask');
+          switchTab('tanya');
+          sendQuery(prompt);
+        });
+      });
+
+      // ---- Tanya: Interactive Chat & Actions ----
+      var tanyaFb = document.getElementById('tanya-feedback');
+      var tanyaFbTxt = document.getElementById('tanya-fb-text');
+      document.querySelectorAll('.tanya-action-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          tanyaFbTxt.textContent = btn.getAttribute('data-action');
+          tanyaFb.style.display = 'flex';
+        });
+      });
+
+      var chatDynamic = document.getElementById('chat-dynamic');
+      var askForm = document.getElementById('ask-form');
+      var askInput = document.getElementById('ask-input');
+      var minuteOffset = 3;
+
+      function escapeHtml(str) {
+        return str.replace(/[&<>"']/g, function (c) {
+          return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+        });
+      }
+      function nextTime() {
+        var m = minuteOffset++;
+        return '10.' + (m < 10 ? '0' + m : String(m));
+      }
+      function buildReply(query) {
+        var q = query.toLowerCase();
+        if (q.indexOf('budi') !== -1 || q.indexOf('sari') !== -1 || q.indexOf('andi') !== -1 || q.indexOf('diagnosa') !== -1) {
+          var target = q.indexOf('sari') !== -1 ? 'sari-rt11' : (q.indexOf('andi') !== -1 ? 'andi-rt07' : 'budi-rt03');
+          return {
+            tag: target === 'andi-rt07' ? 'NORMAL' : 'PRIORITAS',
+            tagBg: target === 'andi-rt07' ? 'bg-pastel-mint' : 'bg-pastel-pink',
+            headline: target + ' memakai jalur unduh aktif saat ini',
+            detail: 'Sesi port 443 ke CDN video terdeteksi stabil. Queue default bisa dibatasi lewat tombol Batasi.',
+            metrics: [
+              { label: 'Unduh', value: target === 'andi-rt07' ? '38 Mbps' : '92 Mbps' },
+              { label: 'Unggah', value: '4,2 Mbps' },
+              { label: 'Koneksi', value: '42 sesi' }
+            ]
+          };
+        }
+        if (q.indexOf('ping') !== -1 || q.indexOf('gateway') !== -1) {
+          return {
+            tag: 'STABIL',
+            tagBg: 'bg-pastel-mint',
+            headline: 'Gateway 103.24.12.1 merespons 11 ms (0% loss)',
+            detail: 'Rata-rata 50 paket terakhir 11,4 ms dengan jitter 1,8 ms lewat interface ether1-wan.',
+            metrics: [
+              { label: 'Min / Avg', value: '9 / 11 ms' },
+              { label: 'Jitter', value: '1,8 ms' },
+              { label: 'Loss', value: '0%' }
+            ]
+          };
+        }
+        if (q.indexOf('cpu') !== -1 || q.indexOf('ram') !== -1) {
+          return {
+            tag: 'NORMAL',
+            tagBg: 'bg-pastel-blue',
+            headline: 'CPU 28% dan RAM terpakai 142 MB dari 256 MB',
+            detail: 'Beban firewall filter 9%, queue tree 11%, dan servis sistem 8%. Suhu board 44 C.',
+            metrics: [
+              { label: 'CPU Load', value: '28%' },
+              { label: 'RAM Bebas', value: '114 MB' },
+              { label: 'Uptime', value: '14h 06j' }
+            ]
+          };
+        }
+        return {
+          tag: 'INFO',
+          tagBg: 'bg-pastel-peach',
+          headline: 'Router aktif sehat: 1.482 client, trafik 6,4 Gbps',
+          detail: 'Ringkasan untuk "' + escapeHtml(query) + '": jalur utama ether1-wan aman dan responsif.',
+          metrics: [
+            { label: 'Client', value: '1.482' },
+            { label: 'Trafik', value: '6,4 Gbps' },
+            { label: 'Status', value: 'Normal' }
+          ]
+        };
+      }
+      function sendQuery(rawText) {
+        var text = (rawText || '').trim();
+        if (!text) return;
+        var t = nextTime();
+        var reply = buildReply(text);
+
+        var userRow = document.createElement('div');
+        userRow.className = 'flex justify-end';
+        userRow.innerHTML =
+          '<div class="max-w-[82%] rounded-md rounded-br-sm bg-ink text-paper px-gutter-md py-gutter-sm shadow-subtle">' +
+            '<p class="font-sans text-body-md font-semibold">' + escapeHtml(text) + '</p>' +
+            '<p class="mt-0.5 font-mono text-mono-sm text-paper/70 text-right">' + t + '</p>' +
+          '</div>';
+        chatDynamic.appendChild(userRow);
+
+        var metricsHtml = reply.metrics.map(function (m) {
+          return '<div class="rounded-sm bg-paper px-gutter-sm py-gutter-xs">' +
+            '<p class="font-mono text-mono-sm text-ink3">' + m.label + '</p>' +
+            '<p class="font-mono text-mono-sm font-semibold text-ink tabular-nums">' + m.value + '</p>' +
+          '</div>';
+        }).join('');
+
+        var botRow = document.createElement('div');
+        botRow.className = 'flex flex-col gap-gutter-sm';
+        botRow.innerHTML =
+          '<div class="flex items-center gap-gutter-sm">' +
+            '<span class="inline-block w-2 h-2 rounded-full bg-ok-fill"></span>' +
+            '<span class="font-mono text-mono-sm font-semibold text-ink2">SmartWimbox · ' + t + '</span>' +
+            '<span class="px-gutter-sm py-0.5 rounded-sm ' + reply.tagBg + ' font-mono text-mono-sm font-semibold text-ink">' + reply.tag + '</span>' +
+          '</div>' +
+          '<article class="rounded-md bg-card border border-rule p-gutter-md shadow-subtle">' +
+            '<h3 class="font-sans text-body-md font-bold text-ink leading-snug">' + reply.headline + '</h3>' +
+            '<p class="mt-gutter-xs font-sans text-body-sm text-ink2 leading-relaxed">' + reply.detail + '</p>' +
+            '<div class="mt-gutter-md grid grid-cols-3 gap-gutter-sm">' + metricsHtml + '</div>' +
+          '</article>';
+        chatDynamic.appendChild(botRow);
+        botRow.scrollIntoView({ behavior: 'smooth', block: 'end' });
+      }
+      document.querySelectorAll('.prompt-chip').forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          sendQuery(chip.getAttribute('data-prompt') || chip.textContent);
+        });
+      });
+      askForm.addEventListener('submit', function (e) {
+        e.preventDefault();
+        var q = askInput.value.trim();
+        if (!q) return;
+        sendQuery(q);
+        askInput.value = '';
+      });
+
+      // ---- Riwayat: Filter, Range, Export, Expandable Logs ----
+      var chips = document.querySelectorAll('.hist-chip');
+      var secReport = document.getElementById('sec-report');
+      var secLog = document.getElementById('sec-log');
+      chips.forEach(function (chip) {
+        chip.addEventListener('click', function () {
+          var mode = chip.getAttribute('data-filter');
+          chips.forEach(function (c) {
+            var active = c === chip;
+            c.setAttribute('aria-pressed', String(active));
+            c.className = active
+              ? 'hist-chip h-9 px-gutter-md rounded-sm bg-ink text-paper font-sans text-body-sm font-bold transition-colors'
+              : 'hist-chip h-9 px-gutter-md rounded-sm border border-rule bg-card text-ink font-sans text-body-sm font-semibold hover:bg-rule2 transition-colors';
+          });
+          secReport.style.display = (mode === 'all' || mode === 'report') ? '' : 'none';
+          secLog.style.display = (mode === 'all' || mode === 'log') ? '' : 'none';
+        });
+      });
+
+      var RANGES = {
+        '2h': { title: 'Stabil, 1 gangguan', sub: 'Dipantau 2 jam, 08.00–10.00.', ping: '18', loss: '0,4', uptime: '99,9', peak: '7,1' },
+        '24h': { title: 'Stabil, 3 gangguan', sub: 'Dipantau 24 jam terakhir.', ping: '21', loss: '0,6', uptime: '99,8', peak: '8,4' },
+        '7d': { title: 'Normal, 99,7% aktif', sub: 'Ringkasan 7 hari terakhir.', ping: '19', loss: '0,5', uptime: '99,7', peak: '9,2' }
+      };
+      var rangeBtns = document.querySelectorAll('.range-btn');
+      rangeBtns.forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var data = RANGES[btn.getAttribute('data-range')];
+          if (!data) return;
+          rangeBtns.forEach(function (b) {
+            var active = b === btn;
+            b.setAttribute('aria-pressed', String(active));
+            b.className = active
+              ? 'range-btn px-2 py-1 rounded-sm bg-card text-ink font-mono text-mono-sm font-semibold shadow-sm'
+              : 'range-btn px-2 py-1 rounded-sm text-ink3 font-mono text-mono-sm font-semibold hover:text-ink';
+          });
+          document.getElementById('report-title').textContent = data.title;
+          document.getElementById('report-subtitle').textContent = data.sub;
+          document.getElementById('m-ping').textContent = data.ping;
+          document.getElementById('m-loss').textContent = data.loss;
+          document.getElementById('m-uptime').textContent = data.uptime;
+          document.getElementById('m-peak').textContent = data.peak;
+        });
+      });
+
+      var exportFb = document.getElementById('export-feedback');
+      var exportTxt = document.getElementById('export-text');
+      document.querySelectorAll('.export-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          exportTxt.textContent = btn.getAttribute('data-export');
+          exportFb.style.display = 'flex';
+        });
+      });
+
+      document.querySelectorAll('.log-toggle').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var expanded = btn.getAttribute('aria-expanded') === 'true';
+          var detail = btn.parentElement.querySelector('.log-detail');
+          var chev = btn.querySelector('.log-chev');
+          btn.setAttribute('aria-expanded', String(!expanded));
+          detail.style.display = expanded ? 'none' : 'block';
+          if (chev) chev.style.transform = expanded ? '' : 'rotate(180deg)';
+        });
+      });
+
+      // ---- Router: Actions & Switcher Modal ----
+      var routerFb = document.getElementById('router-feedback');
+      var routerFbTxt = document.getElementById('router-fb-text');
+      document.querySelectorAll('.router-act-btn').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          routerFbTxt.textContent = btn.getAttribute('data-router-act');
+          routerFb.style.display = 'flex';
+        });
+      });
+
+      var routerModal = document.getElementById('router-modal');
+      var routerPill = document.getElementById('router-pill');
+      function openModal() {
+        routerModal.style.display = 'flex';
+        routerPill.setAttribute('aria-expanded', 'true');
+      }
+      function closeModal() {
+        routerModal.style.display = 'none';
+        routerPill.setAttribute('aria-expanded', 'false');
+      }
+      routerPill.addEventListener('click', openModal);
+      document.getElementById('btn-open-switcher').addEventListener('click', openModal);
+      document.getElementById('btn-close-modal').addEventListener('click', closeModal);
+      routerModal.addEventListener('click', function (e) {
+        if (e.target === routerModal) closeModal();
+      });
+
+      var ROUTERS = {
+        core1: { name: 'Core-1', led: 'ok', verdict: 'Jaringan stabil', sub: '1 gangguan singkat sejak 08.10, sudah pulih.', clients: '1.482', traffic: '6,4', cpu: '28', model: 'Core-1 · RB750Gr3', os: 'RouterOS v7.16.1 · 103.24.12.1', ram: '142 / 256 MB', uptime: '14h 06j', temp: '44 C' },
+        dist2: { name: 'Distribusi-2', led: 'ok', verdict: 'Semua jalur lancar', sub: 'Tidak ada gangguan dalam 12 jam terakhir.', clients: '840', traffic: '3,9', cpu: '19', model: 'Distribusi-2 · CCR1009', os: 'RouterOS v7.15.3 · 103.24.12.2', ram: '512 / 2048 MB', uptime: '32h 14j', temp: '41 C' },
+        edge3: { name: 'Edge-3', led: 'warn', verdict: 'Beban CPU meningkat', sub: 'Queue firewall aktif di 64%, pantau trafik.', clients: '312', traffic: '1,8', cpu: '64', model: 'Edge-3 · hEX S', os: 'RouterOS v7.16.1 · 103.24.12.9', ram: '198 / 256 MB', uptime: '4h 19j', temp: '53 C' }
+      };
+      document.querySelectorAll('.router-choice').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var r = ROUTERS[btn.getAttribute('data-router')];
+          if (!r) return;
+          document.getElementById('hdr-router-name').textContent = r.name;
+          document.getElementById('hdr-led').className = 'led ' + r.led;
+          document.getElementById('p-led').className = 'led ' + r.led;
+          document.getElementById('p-verdict').textContent = r.verdict;
+          document.getElementById('p-sub').textContent = r.sub;
+          document.getElementById('p-clients').textContent = r.clients;
+          document.getElementById('p-traffic').textContent = r.traffic;
+          document.getElementById('p-cpu').textContent = r.cpu;
+          document.getElementById('r-model').textContent = r.model;
+          document.getElementById('r-os').textContent = r.os;
+          document.getElementById('r-ram').textContent = r.ram;
+          document.getElementById('r-uptime').textContent = r.uptime;
+          document.getElementById('r-temp').textContent = r.temp;
+          closeModal();
+        });
+      });
+    })();
+  </script>
+
+
+</body></html>

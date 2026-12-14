@@ -1,0 +1,627 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SmartWimbox — sistem desain v2</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root,.light{
+  --page:#E6E2D7;
+  --paper:#F3F0E8; --card:#FBFAF6; --ink:#17160F; --ink2:#4E4B43; --ink3:#696559;
+  --rule:#D8D2C3; --rule2:#E7E2D6; --led-off:#D6D0C0;
+  --accent:#2440E0; --accent-ink:#FFFFFF; --accent-bg:#E2E6FC;
+  --ok:#1C7A44;  --ok-fill:#2E9A5A;  --ok-bg:#DDEFE2;
+  --warn:#9A6200; --warn-fill:#EFA514; --warn-bg:#FAEAC5;
+  --crit:#B92D18; --crit-fill:#E2482E; --crit-bg:#F8DCD4;
+  --code:#17160F; --code-ink:#EAE6DA;
+  color-scheme:light;
+}
+.dark{
+  --paper:#12120F; --card:#1B1B17; --ink:#EEEAE0; --ink2:#B9B4A7; --ink3:#958F82;
+  --rule:#33322B; --rule2:#28271F; --led-off:#37362E;
+  --accent:#8496FF; --accent-ink:#0E1030; --accent-bg:#20264A;
+  --ok:#5DCB8A;  --ok-fill:#3FB672;  --ok-bg:#16301F;
+  --warn:#F2B847; --warn-fill:#EFA514; --warn-bg:#352711;
+  --crit:#FF7A62; --crit-fill:#E8543A; --crit-bg:#3A1A14;
+  --code:#0A0A08; --code-ink:#E2DED2;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--ink);font-family:'Archivo',system-ui,sans-serif;font-stretch:100%;-webkit-font-smoothing:antialiased}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+.wide{font-stretch:122%}
+.num{font-variant-numeric:tabular-nums}
+svg.i{width:18px;height:18px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+/* ---------- document ---------- */
+.page{max-width:1260px;margin:0 auto;padding:44px 22px 90px}
+.doc-top{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:flex-start;border-bottom:2px solid #17160F;padding-bottom:26px}
+.doc-top h1{margin:14px 0 0;font-size:clamp(38px,6vw,72px);line-height:.95;font-stretch:125%;font-weight:800;letter-spacing:-.03em;color:#17160F}
+.doc-top p{max-width:470px;color:#4E4B43;line-height:1.6;font-size:15px;margin:14px 0 0}
+.toggle{height:40px;padding:0 14px;border:1.5px solid #17160F;border-radius:8px;font-weight:700;font-size:13px;display:inline-flex;align-items:center;gap:8px;color:#17160F}
+.sec{display:grid;grid-template-columns:120px 1fr;gap:20px;margin-top:56px}
+.sec-n{font-family:'JetBrains Mono',monospace;font-size:12px;color:#696559;padding-top:8px}
+.sec h2{margin:0;font-size:28px;font-stretch:118%;font-weight:800;letter-spacing:-.02em;color:#17160F}
+.sec .lead{color:#4E4B43;font-size:15px;line-height:1.6;max-width:700px;margin:8px 0 24px}
+@media (max-width:760px){.sec{grid-template-columns:1fr;gap:4px}}
+
+/* ---------- phone ---------- */
+.screens{display:flex;flex-wrap:wrap;gap:30px}
+.ph-wrap{display:flex;flex-direction:column;gap:12px}
+.phone{width:372px;max-width:calc(100vw - 44px);height:790px;background:var(--paper);color:var(--ink);border-radius:40px;box-shadow:0 0 0 9px #1C1B17,0 24px 50px rgba(23,22,15,.22);overflow:hidden;position:relative;display:flex;flex-direction:column}
+.ph-body{flex:1;overflow:hidden;padding:18px 16px 12px;display:flex;flex-direction:column;gap:14px}
+.ph-cap{font-family:'JetBrains Mono',monospace;font-size:12px;color:#4E4B43}
+
+/* ---------- primitives ---------- */
+.tape{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--paper);font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;padding:4px 7px;border-radius:3px;white-space:nowrap}
+.tape.ok{background:var(--ok-bg);color:var(--ok)} .tape.warn{background:var(--warn-bg);color:var(--warn)} .tape.crit{background:var(--crit-bg);color:var(--crit)} .tape.line{background:transparent;color:var(--ink2);box-shadow:inset 0 0 0 1px var(--rule)}
+.led{width:9px;height:9px;border-radius:2px;flex:none;background:var(--led-off)}
+.led.ok{background:var(--ok-fill);box-shadow:0 0 0 3px var(--ok-bg)} .led.warn{background:var(--warn-fill);box-shadow:0 0 0 3px var(--warn-bg)} .led.crit{background:var(--crit-fill);box-shadow:0 0 0 3px var(--crit-bg)} .led.ink{background:var(--ink)}
+.led.blink{animation:bl 1.4s steps(1) infinite} @keyframes bl{50%{opacity:.25}}
+.meter{display:grid;grid-template-columns:repeat(10,1fr);gap:2px;height:9px;min-width:80px}
+.meter i{background:var(--led-off);border-radius:1.5px}
+.meter.big{height:14px;gap:3px}
+.meter i.s-n{background:var(--ink)} .meter i.s-w{background:var(--warn-fill)} .meter i.s-c{background:var(--crit-fill)}
+.mod{background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.mod-h{display:flex;align-items:center;gap:8px;padding:10px 12px;border-bottom:1px solid var(--rule2)}
+.mod-h b{font-weight:700;font-size:14px}
+.src{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink3);white-space:nowrap}
+.big{font-stretch:122%;font-weight:700;letter-spacing:-.03em;line-height:1}
+.unit{font-family:'JetBrains Mono',monospace;font-size:11px;font-weight:500;color:var(--ink3);letter-spacing:0;margin-left:3px}
+.lbl{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3)}
+.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--card);font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.danger{color:var(--crit)}
+.btn.sm{height:36px;padding:0 11px;font-size:12.5px}
+.btn.f{flex:1}
+.row{display:flex;align-items:center;gap:10px}
+.cmd{display:flex;gap:6px;overflow-x:auto;scrollbar-width:none;margin:0 -16px;padding:0 16px}
+.cmd button{flex:none;height:34px;padding:0 11px;border-radius:6px;border:1px solid var(--rule);background:var(--card);font-weight:600;font-size:12.5px;color:var(--ink2)}
+.cmd button::before{content:"/ ";font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:600}
+
+/* top bar */
+.bar{display:flex;align-items:center;gap:10px}
+.rsw{display:flex;align-items:center;gap:9px;flex:1;min-width:0;text-align:left}
+.rsw .n{font-weight:800;font-size:18px;font-stretch:118%;letter-spacing:-.02em}
+.rsw .s{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink3)}
+.ibtn{width:40px;height:40px;border-radius:8px;border:1px solid var(--rule);background:var(--card);display:grid;place-items:center;position:relative}
+.ibtn .dot{position:absolute;top:8px;right:8px;width:7px;height:7px;border-radius:2px;background:var(--crit-fill)}
+
+/* verdict */
+.verdict{display:flex;align-items:flex-end;justify-content:space-between;gap:10px;padding:4px 0 2px}
+.verdict .w{font-size:46px;font-weight:800;font-stretch:125%;letter-spacing:-.04em;line-height:.9}
+.verdict .d{font-size:13px;color:var(--ink2);line-height:1.45;margin-top:8px;max-width:240px}
+
+/* shift handover */
+.shift .it{display:grid;grid-template-columns:44px 14px 1fr;gap:8px;align-items:start;padding:9px 12px;border-top:1px solid var(--rule2)}
+.shift .it:first-of-type{border-top:0}
+.shift .t{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink3);padding-top:2px}
+.shift .led{margin-top:5px}
+.shift .x{font-size:13px;line-height:1.4}
+.shift .x b{font-weight:700}
+.shift .x a{display:inline-block;margin-top:3px;color:var(--accent);font-weight:700;font-size:12.5px;text-decoration:none}
+
+/* stat strip */
+.strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border:1px solid var(--rule);border-radius:10px;background:var(--card)}
+.strip>div{padding:11px 12px;border-left:1px solid var(--rule2);display:flex;flex-direction:column;gap:7px;min-width:0}
+.strip>div:first-child{border-left:0}
+.strip .big{font-size:26px}
+
+/* list rows */
+.lr{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-top:1px solid var(--rule2)}
+.lr:first-of-type{border-top:0}
+.lr .ix{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink3)}
+.lr .nm{font-weight:700;font-size:14px;display:flex;gap:6px;align-items:center;min-width:0}
+.lr .nm span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.lr .mt{display:flex;align-items:center;gap:8px;margin-top:6px}
+.lr .mt .meter{flex:1}
+.lr .pc{font-family:'JetBrains Mono',monospace;font-size:11px;width:30px;text-align:right}
+.lr .v{text-align:right}
+.lr .v .big{font-size:20px}
+.lr.open{background:var(--paper)}
+.lr-act{display:flex;gap:6px;padding:0 12px 12px 44px;background:var(--paper)}
+.mod-f{display:flex;justify-content:space-between;align-items:center;padding:9px 12px;border-top:1px solid var(--rule2);font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink3)}
+.mod-f a{color:var(--accent);font-family:'Archivo',sans-serif;font-size:12.5px;font-weight:700;text-decoration:none}
+.tag{font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--ink3);border:1px solid var(--rule);border-radius:3px;padding:1px 5px;white-space:nowrap}
+
+/* widgets 2-up */
+.w2{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.wd{background:var(--card);border:1px solid var(--rule);border-radius:10px;padding:11px 12px;display:flex;flex-direction:column;gap:8px;min-width:0}
+.wd .big{font-size:28px}
+.spark{height:30px;width:100%;display:block}
+
+/* chat */
+.you{align-self:flex-end;max-width:82%;background:var(--ink);color:var(--paper);padding:10px 13px;border-radius:10px 10px 2px 10px;font-size:14px;font-weight:500}
+.who{display:flex;align-items:center;gap:7px;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink3);letter-spacing:.04em}
+.who i{width:9px;height:9px;background:var(--accent);border-radius:2px}
+.say{display:flex;gap:9px;align-items:center;font-size:15px;font-weight:600;line-height:1.35}
+.composer{margin-top:auto;display:flex;align-items:center;gap:8px;border:1.5px solid var(--ink);border-radius:10px;background:var(--card);padding:5px 5px 5px 12px}
+.composer span{flex:1;color:var(--ink3);font-size:14px}
+.composer .p{font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:600}
+.composer .btn{height:38px;width:38px;padding:0}
+
+/* nav */
+.nav{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--rule);background:var(--card)}
+.nav button{height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-family:'JetBrains Mono',monospace;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);position:relative}
+.nav button.on{color:var(--ink)}
+.nav button.on::before{content:"";position:absolute;top:-1px;left:22%;right:22%;height:3px;background:var(--ink);border-radius:0 0 2px 2px}
+
+/* checklist */
+.ck{display:grid;grid-template-columns:22px 1fr auto;gap:10px;align-items:start;padding:10px 12px;border-top:1px solid var(--rule2)}
+.ck:first-of-type{border-top:0}
+.ck .ix{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink3);padding-top:2px}
+.ck .l{font-weight:700;font-size:13.5px;display:flex;gap:7px;align-items:center;flex-wrap:wrap}
+.ck .d{font-size:12.5px;color:var(--ink2);margin-top:2px;line-height:1.4}
+.note{padding:10px 12px;border-top:1px dashed var(--rule);font-size:12.5px;color:var(--ink2);line-height:1.45;background:var(--paper)}
+
+/* log */
+.lg{display:grid;grid-template-columns:1fr 66px;gap:10px;padding:10px 12px;border-top:1px solid var(--rule2);align-items:center}
+.lg:first-of-type{border-top:0}
+.lg .l{font-weight:700;font-size:13.5px}
+.lg .d{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink3);margin-top:3px}
+.hist{display:flex;align-items:flex-end;gap:2px;height:26px}
+.hist i{flex:1;background:var(--led-off);border-radius:1px}
+.hist i.p{background:var(--crit-fill)}
+
+/* sheet */
+.scrim{position:absolute;inset:0;background:rgba(18,18,15,.55)}
+.sheet{position:absolute;left:0;right:0;bottom:0;background:var(--card);border-top:1px solid var(--rule);border-radius:20px 20px 0 0;padding:10px 16px 18px}
+.grab{width:38px;height:4px;border-radius:2px;background:var(--rule);margin:0 auto 14px}
+.segc{display:grid;grid-template-columns:repeat(3,1fr);border:1px solid var(--ink);border-radius:8px;overflow:hidden;margin-top:7px}
+.segc span{height:42px;display:grid;place-items:center;font-weight:700;font-size:13.5px;border-left:1px solid var(--ink)}
+.segc span:first-child{border-left:0}
+.segc span.on{background:var(--ink);color:var(--paper)}
+.code{background:var(--code);color:var(--code-ink);border-radius:8px;padding:10px 12px;font-family:'JetBrains Mono',monospace;font-size:11.2px;line-height:1.65;white-space:pre-wrap}
+.code .p{color:#8E9BFF}.code .c{color:#9FD7AE}
+.kv{display:grid;grid-template-columns:auto 1fr;gap:5px 14px;font-size:13px;margin:12px 0 0}
+.kv dt{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink3);padding-top:2px}
+.kv dd{margin:0;font-weight:600}
+
+/* catalog */
+.gal{display:grid;gap:16px;grid-template-columns:repeat(auto-fill,minmax(350px,1fr))}
+.spec{background:#FBFAF6;border:1px solid #D8D2C3;border-radius:12px;overflow:hidden;display:flex;flex-direction:column}
+.spec-demo{background:var(--paper);padding:16px;display:flex;flex-direction:column;gap:10px;border-bottom:1px solid #D8D2C3;flex:1}
+.spec-meta{padding:14px 16px 16px;font-size:13px;line-height:1.55;color:#4E4B43}
+.spec-meta h3{margin:0 0 4px;font-size:16px;color:#17160F;font-stretch:115%;font-weight:800;display:flex;gap:8px;align-items:center}
+.spec-meta h3 span{font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:500;color:#696559;font-stretch:100%}
+.spec-meta pre{background:#F3F0E8;border:1px solid #E7E2D6;border-radius:6px;padding:9px 11px;font-family:'JetBrains Mono',monospace;font-size:11px;line-height:1.6;margin:10px 0 0;white-space:pre-wrap;color:#17160F}
+.spec-meta b{color:#17160F}
+
+/* tokens & rules */
+.tokens{display:grid;gap:10px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.tk{background:#FBFAF6;border:1px solid #D8D2C3;border-radius:10px;padding:8px}
+.tk .sw{height:52px;border-radius:6px;display:flex;align-items:flex-end;padding:6px 7px;font-family:'JetBrains Mono',monospace;font-size:10.5px}
+.tk b{display:block;margin-top:7px;font-size:13px;color:#17160F}
+.tk code{font-size:10.5px;color:#696559}
+.rules{display:grid;gap:14px;grid-template-columns:repeat(auto-fit,minmax(270px,1fr))}
+.rule{background:#FBFAF6;border:1px solid #D8D2C3;border-radius:12px;padding:16px 18px;color:#17160F}
+.rule h3{margin:0 0 10px;font-size:15px;font-stretch:115%;font-weight:800;display:flex;align-items:center;gap:8px}
+.rule ul{margin:0;padding-left:16px;font-size:13.5px;line-height:1.65;color:#4E4B43}
+.vs{display:grid;grid-template-columns:1fr 1fr;gap:0;border:1px solid #D8D2C3;border-radius:12px;overflow:hidden;background:#FBFAF6}
+.vs>div{padding:14px 16px;font-size:13.5px;line-height:1.6;color:#4E4B43}
+.vs>div+div{border-left:1px solid #D8D2C3}
+.vs h4{margin:0 0 6px;font-size:12px;font-family:'JetBrains Mono',monospace;letter-spacing:.06em;text-transform:uppercase;color:#17160F}
+.vs ul{margin:0;padding-left:16px}
+@media (max-width:600px){.vs{grid-template-columns:1fr}.vs>div+div{border-left:0;border-top:1px solid #D8D2C3}}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-swap" viewBox="0 0 24 24"><path d="M7 4L3 8l4 4M3 8h14M17 20l4-4-4-4M21 16H7"/></symbol>
+  <symbol id="i-bell" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l2 2H4zM10 21h4"/></symbol>
+  <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-send" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 6l-6 6 6 6"/></symbol>
+  <symbol id="i-panel" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18M9 10v10"/></symbol>
+  <symbol id="i-term" viewBox="0 0 24 24"><path d="M5 7l5 5-5 5M12 17h7"/></symbol>
+  <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 6h11M9 12h11M9 18h11M4 6h.01M4 12h.01M4 18h.01"/></symbol>
+  <symbol id="i-router" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="2"/><path d="M7 16.5h.01M11 16.5h.01M8 13V9M16 13V9M8 9a6 6 0 0 1 8 0"/></symbol>
+  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M9 14L4 9l5-5M4 9h11a5 5 0 0 1 0 10h-3"/></symbol>
+  <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 0 1 9.5 4 8 8 0 1 0 20 14.5z"/></symbol>
+</svg>
+
+<div class="page">
+  <header class="doc-top">
+    <div>
+      <span class="tape" style="background:#17160F;color:#F3F0E8">SmartWimbox / sistem desain v2</span>
+      <h1>Panel,<br>bukan chatbot.</h1>
+      <p>Jawaban AI tampil seperti modul di panel perangkat: label hitam, LED status, meter bersegmen, angka lebar. Hitam di atas kertas sebagai bawaan; warna hanya muncul saat ada yang perlu diperhatikan.</p>
+    </div>
+    <button class="toggle" id="tg"><svg class="i"><use href="#i-moon"/></svg>Lihat mode gelap</button>
+  </header>
+
+  <!-- SCREENS -->
+  <section class="sec">
+    <div class="sec-n">01 / LAYAR</div>
+    <div>
+      <h2>Empat layar inti</h2>
+      <p class="lead">Semua bagian di layar ini dibangun dari komponen katalog di bagian 04. Layar ketiga sengaja ditampilkan dalam mode gelap.</p>
+      <div class="screens">
+
+        <!-- Pantau -->
+        <div class="ph-wrap">
+          <div class="phone light themable">
+            <div class="ph-body">
+              <div class="bar">
+                <button class="rsw"><span class="led ok"></span><span style="min-width:0"><span class="n" style="display:block">Core-1</span><span class="s">CCR2116 · v7.16 · 10.0.0.1</span></span><svg class="i" style="color:var(--ink3)"><use href="#i-down"/></svg></button>
+                <button class="ibtn" aria-label="Notifikasi"><svg class="i"><use href="#i-bell"/></svg><span class="dot"></span></button>
+              </div>
+
+              <div class="verdict">
+                <div><div class="lbl">Status · 3 dtk lalu</div><div class="w wide">Waspada</div><div class="d">Satu client di atas 90% batas. Sisanya normal.</div></div>
+                <span class="led warn blink" style="width:14px;height:14px;margin-bottom:8px"></span>
+              </div>
+
+              <div class="mod shift">
+                <div class="mod-h"><span class="tape">Sejak 22:10</span><b>Serah terima</b><span class="src">3 kejadian</span></div>
+                <div class="it"><span class="t">02:10</span><span class="led crit"></span><div class="x"><b>214× login WinBox gagal</b> dari 45.142.x.x dalam 30 menit.<br><a href="#">Lihat IP →</a></div></div>
+                <div class="it"><span class="t">20:31</span><span class="led ink"></span><div class="x">Puncak WAN <b class="num">1,41 Gbps</b>, 88% kapasitas.</div></div>
+                <div class="it"><span class="t">19–22</span><span class="led warn"></span><div class="x"><b>37 sesi putus</b>, biasanya 20. 9 dari kos-melati.</div></div>
+              </div>
+
+              <div class="strip">
+                <div><span class="lbl">CPU</span><span class="big num">28<span class="unit">%</span></span><span class="meter" data-p="28"></span></div>
+                <div><span class="lbl">WAN ↓</span><span class="big num">1,23<span class="unit">G</span></span><span class="meter" data-p="62"></span></div>
+                <div><span class="lbl">Online</span><span class="big num">1.482</span><span class="lbl" style="letter-spacing:0;text-transform:none">dari 1.531</span></div>
+              </div>
+
+              <div class="w2">
+                <div class="wd"><div class="row"><span class="lbl">Ping 8.8.8.8</span><span class="led ok" style="margin-left:auto"></span></div><span class="big num">12<span class="unit">ms</span></span><svg class="spark" data-spark="12,11,13,12,14,11,12,13,12,12,11,12" viewBox="0 0 120 30" preserveAspectRatio="none"></svg></div>
+                <div class="wd"><div class="row"><span class="lbl">Uptime</span></div><span class="big num">14<span class="unit">hari</span></span><span class="lbl" style="text-transform:none;letter-spacing:0">reboot 27 Nov 03:12</span></div>
+              </div>
+            </div>
+            <nav class="nav"><button class="on"><svg class="i"><use href="#i-panel"/></svg>Pantau</button><button><svg class="i"><use href="#i-term"/></svg>Tanya</button><button><svg class="i"><use href="#i-list"/></svg>Riwayat</button><button><svg class="i"><use href="#i-router"/></svg>Router</button></nav>
+          </div>
+          <span class="ph-cap">VerdictHero · BriefCard · StatGrid · widget</span>
+        </div>
+
+        <!-- Tanya -->
+        <div class="ph-wrap">
+          <div class="phone light themable">
+            <div class="ph-body">
+              <div class="bar"><button class="ibtn" aria-label="Kembali"><svg class="i"><use href="#i-back"/></svg></button><div class="rsw"><span style="min-width:0"><span class="n" style="display:block;font-size:16px">Tanya Core-1</span><span class="s">thread · 11 Des</span></span></div></div>
+              <div class="you">yg boros siapa</div>
+              <div class="who"><i></i>SMARTWIMBOX · 17:05:03</div>
+              <div class="say"><span class="led crit"></span>budi-rt03 di 92% batasnya. Lainnya aman.</div>
+              <div class="mod">
+                <div class="mod-h"><span class="tape">Download</span><b>Client teratas</b><span class="src">/ppp active · 3s</span></div>
+                <div class="lr"><span class="ix">01</span><div style="min-width:0"><div class="nm"><span>warnet-jaya</span><span class="tag">Vip++</span></div><div class="mt"><span class="meter" data-p="74"></span><span class="pc" style="color:var(--warn)">74%</span></div></div><div class="v"><span class="big num">148</span><span class="unit">/200M</span></div></div>
+                <div class="lr open"><span class="ix">02</span><div style="min-width:0"><div class="nm"><span>budi-rt03</span><span class="tag">VIP</span></div><div class="mt"><span class="meter" data-p="92"></span><span class="pc" style="color:var(--crit)">92%</span></div></div><div class="v"><span class="big num" style="color:var(--crit)">92</span><span class="unit">/100M</span></div></div>
+                <div class="lr-act"><button class="btn ink sm f">Batasi</button><button class="btn sm f danger">Putus</button><button class="btn sm f">Detail</button></div>
+                <div class="lr"><span class="ix">03</span><div style="min-width:0"><div class="nm"><span>sari.h</span><span class="tag">STANDART</span></div><div class="mt"><span class="meter" data-p="37"></span><span class="pc">37%</span></div></div><div class="v"><span class="big num">11</span><span class="unit">/30M</span></div></div>
+                <div class="mod-f"><span>3 dari 1.482</span><a href="#">Lihat semua</a></div>
+              </div>
+              <div class="cmd"><button>riwayat 24 jam</button><button>bandingkan kemarin</button><button>sematkan</button></div>
+              <div class="composer"><span><span class="p">›</span> tanya atau perintah…</span><button class="btn pri" aria-label="Kirim"><svg class="i"><use href="#i-send"/></svg></button></div>
+            </div>
+          </div>
+          <span class="ph-cap">vonis 1 baris · TrafficTable · ChoiceChips</span>
+        </div>
+
+        <!-- Diagnosa (dark) -->
+        <div class="ph-wrap">
+          <div class="phone dark">
+            <div class="ph-body">
+              <div class="you">kenapa sari.h ga bisa konek</div>
+              <div class="who"><i></i>SMARTWIMBOX · 17:09:41</div>
+              <div class="say"><span class="led crit"></span>Secret sari.h dinonaktifkan kemarin 22:14.</div>
+              <div class="mod">
+                <div class="mod-h"><span class="tape">Diagnosa</span><b>sari.h</b><span class="src">6 cek · 1,2s</span></div>
+                <div class="ck"><span class="ix">01</span><div><div class="l">Secret ditemukan <span class="tape ok">OK</span></div><div class="d">profile STANDART · pppoe</div></div><span></span></div>
+                <div class="ck"><span class="ix">02</span><div><div class="l">Secret aktif <span class="tape crit">Gagal</span></div><div class="d">disabled sejak 10 Des 22:14</div></div><button class="btn pri sm">Aktifkan</button></div>
+                <div class="ck"><span class="ix">03</span><div><div class="l">Login terakhir <span class="tape warn">Cek</span></div><div class="d">3× authentication failed 22:09–22:13</div></div><span></span></div>
+                <div class="ck"><span class="ix">04</span><div><div class="l">Sesi aktif <span class="tape line">Tidak ada</span></div><div class="d">terakhir 10 Des 22:13</div></div><span></span></div>
+                <div class="note">Kemungkinan password di modem berbeda, lalu secret dinonaktifkan manual. Setelah diaktifkan, minta pelanggan restart modem.</div>
+              </div>
+              <div class="mod">
+                <div class="mod-h"><span class="tape">Log</span><b>24 jam</b><span class="src">8.412 baris</span></div>
+                <div class="lg"><div><div class="l">Login WinBox gagal 214×</div><div class="d">45.142.x.x · 02:10–02:40</div></div><div class="hist" data-hist="1,1,2,1,9,10,2,1,1,1,1,2"></div></div>
+                <div class="lg"><div><div class="l">kos-melati putus 9×</div><div class="d">peer not responding</div></div><div class="hist" data-hist="1,2,1,3,2,4,3,5,2,1,2,1"></div></div>
+              </div>
+            </div>
+          </div>
+          <span class="ph-cap">DiagnosisChecklist · LogInsight · mode gelap</span>
+        </div>
+
+        <!-- Confirm -->
+        <div class="ph-wrap">
+          <div class="phone light themable">
+            <div class="ph-body">
+              <div class="you">batasi budi 30 mega sejam</div>
+              <div class="who"><i></i>SMARTWIMBOX · 17:06:10</div>
+              <div class="mod" style="padding:12px"><div class="row"><span class="tape warn">Usulan</span><b style="font-size:14px">Batasi budi-rt03</b></div><div class="row" style="margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:12px"><span>92M</span><span style="color:var(--ink3)">→</span><span style="font-weight:600">30M · 1 jam</span></div></div>
+            </div>
+            <div class="scrim"></div>
+            <div class="sheet">
+              <div class="grab"></div>
+              <div class="row"><span class="led warn"></span><span class="lbl" style="color:var(--warn)">Mengubah router · Core-1</span></div>
+              <div style="font-size:26px;font-weight:800;font-stretch:118%;letter-spacing:-.03em;margin-top:8px">Batasi budi-rt03?</div>
+              <dl class="kv"><dt>SEKARANG</dt><dd class="num">92 / 100 Mbps (profile VIP)</dd><dt>TARGET</dt><dd class="mono" style="font-weight:500;font-size:12.5px">10.10.2.87/32</dd><dt>DAMPAK</dt><dd>1 client</dd></dl>
+              <div class="lbl" style="margin-top:14px">Batas</div>
+              <div class="segc"><span>20M</span><span class="on">30M</span><span>50M</span></div>
+              <div class="lbl" style="margin-top:12px">Durasi</div>
+              <div class="segc"><span class="on">1 jam</span><span>6 jam</span><span>Tetap</span></div>
+              <div class="lbl" style="margin:12px 0 6px">Perintah</div>
+              <div class="code"><span class="p">/queue simple add</span> name=sw-budi-rt03
+  target=10.10.2.87/32 max-limit=30M/30M
+  <span class="c">comment="SmartWimbox · hapus 18:06"</span></div>
+              <div class="row" style="margin-top:14px"><button class="btn f" style="height:50px">Batal</button><button class="btn pri" style="flex:2;height:50px">Batasi 30 Mbps</button></div>
+            </div>
+          </div>
+          <span class="ph-cap">ConfirmSheet · native, bukan dari model</span>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- PRINCIPLES -->
+  <section class="sec">
+    <div class="sec-n">02 / ARAH</div>
+    <div>
+      <h2>Kenapa tidak terlihat "dibuat AI"</h2>
+      <p class="lead">Desain generik AI punya pola yang mudah dikenali. Setiap pola itu sengaja diganti dengan sesuatu yang berasal dari dunia perangkat jaringan.</p>
+      <div class="vs">
+        <div><h4>Pola generik yang dihindari</h4><ul>
+          <li>Latar lavender, gradien ungu-biru, kaca buram</li>
+          <li>Semua kartu berwarna, semua ikon di lingkaran</li>
+          <li>Kartu di dalam kartu, bayangan lembut di mana-mana</li>
+          <li>Font Inter/Poppins, angka tipis</li>
+          <li>Progress bar bulat halus, badge pil di setiap baris</li>
+          <li>Gelembung chat untuk AI, "Tentu! Berikut…"</li>
+        </ul></div>
+        <div><h4>Diganti dengan</h4><ul>
+          <li>Kertas hangat + tinta hitam, seperti label printer di rak</li>
+          <li>Warna hanya untuk status; normal = hitam</li>
+          <li>Modul datar bergaris rambut, judul berupa pita label</li>
+          <li>Archivo lebar untuk angka & judul, mono untuk port, IP, waktu</li>
+          <li>Meter 10 segmen dan LED kotak seperti panel perangkat</li>
+          <li>Jawaban AI = modul dengan sumber data dan waktu, bukan gelembung</li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- TOKENS -->
+  <section class="sec">
+    <div class="sec-n">03 / TOKEN</div>
+    <div>
+      <h2>Token</h2>
+      <p class="lead">Dipakai di <code>ui/theme/SwTokens.kt</code>. Komponen hanya menerima nama status, bukan warna.</p>
+      <div class="tokens">
+        <div class="tk"><div class="sw" style="background:#F3F0E8;color:#4E4B43;box-shadow:inset 0 0 0 1px #D8D2C3">paper</div><b>Paper</b><code>#F3F0E8 / gelap #12120F</code></div>
+        <div class="tk"><div class="sw" style="background:#17160F;color:#F3F0E8">ink · normal</div><b>Ink</b><code>#17160F / gelap #EEEAE0</code></div>
+        <div class="tk"><div class="sw" style="background:#2440E0;color:#fff">accent</div><b>Cobalt</b><code>#2440E0 · aksi utama & AI saja</code></div>
+        <div class="tk"><div class="sw" style="background:#2E9A5A;color:#fff">ok</div><b>Hijau</b><code>teks #1C7A44 · bg #DDEFE2</code></div>
+        <div class="tk"><div class="sw" style="background:#EFA514;color:#17160F">warn</div><b>Amber</b><code>teks #9A6200 · bg #FAEAC5</code></div>
+        <div class="tk"><div class="sw" style="background:#E2482E;color:#fff">crit</div><b>Merah</b><code>teks #B92D18 · bg #F8DCD4</code></div>
+        <div class="tk"><div class="sw" style="background:#FBFAF6;color:#17160F;font-family:Archivo;font-stretch:122%;font-weight:700;font-size:26px;letter-spacing:-.03em;align-items:center">1.482</div><b>type.number</b><code>Archivo 700 · lebar 122%</code></div>
+        <div class="tk"><div class="sw" style="background:#FBFAF6;color:#696559;align-items:center">10.10.2.87 · 3s</div><b>type.mono</b><code>JetBrains Mono 500 · 11sp</code></div>
+        <div class="tk"><div class="sw" style="background:#FBFAF6;align-items:center"><span class="tape" style="background:#17160F;color:#F3F0E8">Sejak 22:10</span></div><b>tape</b><code>mono 600 caps · r 3dp</code></div>
+        <div class="tk"><div class="sw" style="background:#FBFAF6;align-items:center"><span class="meter" data-p="72" style="width:100%"></span></div><b>meter</b><code>10 segmen · gap 2dp · r 1.5</code></div>
+        <div class="tk"><div class="sw" style="background:#FBFAF6;color:#696559;border-radius:10px;box-shadow:inset 0 0 0 1px #D8D2C3;align-items:center">r 10 · garis 1dp</div><b>shape</b><code>modul 10 · tombol 8 · tape 3</code></div>
+        <div class="tk"><div class="sw" style="background:#FBFAF6;align-items:center;gap:8px"><span class="led ok"></span><span class="led warn"></span><span class="led crit"></span><span class="led" ></span></div><b>led</b><code>9dp kotak · halo 3dp</code></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- CATALOG -->
+  <section class="sec">
+    <div class="sec-n">04 / KOMPONEN</div>
+    <div>
+      <h2>Katalog komponen OpenUI</h2>
+      <p class="lead">Nama sama dengan <code>@OpenUIComponent</code>. Baris "Kapan dipakai" adalah KDoc yang dibaca model. Model hanya mengisi data; bentuk, warna, dan ukuran dipegang komponen.</p>
+      <div class="gal">
+
+        <div class="spec"><div class="spec-demo">
+          <div class="verdict"><div><div class="lbl">Status · 3 dtk lalu</div><div class="w wide">Sehat</div><div class="d">CPU 28%, WAN 62%, tidak ada client di atas batas.</div></div><span class="led ok" style="width:14px;height:14px;margin-bottom:8px"></span></div>
+        </div><div class="spec-meta"><h3>VerdictHero <span>vonis</span></h3><b>Kapan dipakai:</b> pembuka jawaban kondisi umum. Satu kata besar + satu kalimat. Maks satu per jawaban.
+<pre>status: ok|warn|crit
+word: "Sehat"|"Waspada"|"Gangguan"
+detail: String   // ≤ 1 kalimat
+asOf: String</pre></div></div>
+
+        <div class="spec"><div class="spec-demo">
+          <div class="mod shift">
+            <div class="mod-h"><span class="tape">Sejak 22:10</span><b>Serah terima</b><span class="src">2 kejadian</span></div>
+            <div class="it"><span class="t">20:31</span><span class="led ink"></span><div class="x">Puncak WAN <b>1,41 Gbps</b></div></div>
+            <div class="it"><span class="t">19–22</span><span class="led warn"></span><div class="x"><b>37 sesi putus</b>, biasanya 20.<br><a href="#">Siapa saja →</a></div></div>
+          </div>
+        </div><div class="spec-meta"><h3>BriefCard <span>serah terima</span></h3><b>Kapan dipakai:</b> ringkasan sejak app terakhir dibuka, seperti catatan pergantian shift. Disusun app; model hanya menjelaskan.
+<pre>since: String
+events: List&lt;Event{time, status, text, actionId?}&gt;  // ≤ 4</pre></div></div>
+
+        <div class="spec"><div class="spec-demo">
+          <div class="strip">
+            <div><span class="lbl">CPU</span><span class="big num">28<span class="unit">%</span></span><span class="meter" data-p="28"></span></div>
+            <div><span class="lbl">Suhu</span><span class="big num">48<span class="unit">°C</span></span><span class="meter" data-p="48"></span></div>
+            <div><span class="lbl">WAN</span><span class="big num" style="color:var(--crit)">94<span class="unit">%</span></span><span class="meter" data-p="94"></span></div>
+          </div>
+        </div><div class="spec-meta"><h3>StatGrid <span>strip</span></h3><b>Kapan dipakai:</b> 2–4 angka yang dibaca sekilas. Angka berubah warna hanya saat warn/crit.
+<pre>items: List&lt;Stat{label, value, unit?, pct?, status}&gt;</pre></div></div>
+
+        <div class="spec"><div class="spec-demo">
+          <div class="mod">
+            <div class="mod-h"><span class="tape">Rx</span><b>Interface tersibuk</b><span class="src">/interface · 5s</span></div>
+            <div class="lr"><span class="ix">01</span><div style="min-width:0"><div class="nm"><span>sfp-sfpplus1</span><span class="tag">10G</span></div><div class="mt"><span class="meter" data-p="78"></span><span class="pc" style="color:var(--warn)">78%</span></div></div><div class="v"><span class="big num">7,8</span><span class="unit">Gbps</span></div></div>
+            <div class="lr"><span class="ix">02</span><div style="min-width:0"><div class="nm"><span>ether2-olt</span><span class="tag">1G</span></div><div class="mt"><span class="meter" data-p="41"></span><span class="pc">41%</span></div></div><div class="v"><span class="big num">410</span><span class="unit">Mbps</span></div></div>
+          </div>
+        </div><div class="spec-meta"><h3>TrafficTable <span>ranking</span></h3><b>Kapan dipakai:</b> ranking client atau interface. Baris bisa diketuk untuk aksi.
+<pre>title, metric, source, asOf
+rows: List&lt;Row{name, tag?, value, unit, limit?, pct?, status}&gt;
+rowActions: List&lt;limit|disconnect|detail&gt;</pre></div></div>
+
+        <div class="spec"><div class="spec-demo">
+          <div class="mod">
+            <div class="mod-h"><span class="tape">Diagnosa</span><b>sari.h</b><span class="src">6 cek</span></div>
+            <div class="ck"><span class="ix">01</span><div><div class="l">Secret aktif <span class="tape crit">Gagal</span></div><div class="d">disabled sejak 10 Des 22:14</div></div><button class="btn pri sm">Aktifkan</button></div>
+            <div class="ck"><span class="ix">02</span><div><div class="l">Profile valid <span class="tape ok">OK</span></div><div class="d">STANDART · 30M/30M</div></div><span></span></div>
+          </div>
+        </div><div class="spec-meta"><h3>DiagnosisChecklist <span>cek</span></h3><b>Kapan dipakai:</b> semua pertanyaan "kenapa…". Cek dari tool <code>diagnose_client</code>; model tidak menambah cek.
+<pre>subject, summary
+checks: List&lt;Check{label, status: ok|warn|fail|unknown, detail, fixAction?}&gt;</pre></div></div>
+
+        <div class="spec"><div class="spec-demo">
+          <div class="mod">
+            <div class="mod-h"><span class="tape">Ping</span><b>Dari router</b><span class="src">30s</span></div>
+            <div class="lr" style="grid-template-columns:1fr 90px auto"><span class="mono" style="font-size:12.5px;font-weight:500">8.8.8.8</span><svg class="spark" data-spark="12,11,13,12,14,11,12,13,12,12" viewBox="0 0 120 30" preserveAspectRatio="none"></svg><span class="v"><span class="big num" style="font-size:18px">12</span><span class="unit">ms</span></span></div>
+            <div class="lr" style="grid-template-columns:1fr 90px auto"><span class="mono" style="font-size:12.5px;font-weight:500">gw-upstream</span><svg class="spark warn" data-spark="40,42,60,120,90,150,140,160,148,150" viewBox="0 0 120 30" preserveAspectRatio="none"></svg><span class="v"><span class="big num" style="font-size:18px;color:var(--warn)">148</span><span class="unit">ms</span></span></div>
+          </div>
+        </div><div class="spec-meta"><h3>LatencyCard <span>widget</span></h3><b>Kapan dipakai:</b> latency dan loss ke host luar, diukur dari router.
+<pre>intervalSec
+targets: List&lt;Target{host, avgMs, lossPct, history: List&lt;Int&gt;, status}&gt;</pre></div></div>
+
+        <div class="spec"><div class="spec-demo">
+          <div class="mod">
+            <div class="mod-h"><span class="tape">Log</span><b>24 jam</b><span class="src">8.412 baris</span></div>
+            <div class="lg"><div><div class="l">Login WinBox gagal 214×</div><div class="d">45.142.x.x · 02:10–02:40</div></div><div class="hist" data-hist="1,1,2,1,9,10,2,1,1,1,1,2"></div></div>
+            <div class="lg"><div><div class="l">ether5 link down/up 6×</div><div class="d">13:02–13:40</div></div><div class="hist" data-hist="0,0,0,0,0,0,3,4,2,0,0,0"></div></div>
+          </div>
+        </div><div class="spec-meta"><h3>LogInsight <span>temuan</span></h3><b>Kapan dipakai:</b> "ada yang aneh di log?". Dari <code>log_analyze</code>, maks 5 temuan, puncak histogram diberi warna.
+<pre>window, totalLines, gaps?
+findings: List&lt;Finding{severity, title, detail, histogram, actionId?}&gt;</pre></div></div>
+
+        <div class="spec"><div class="spec-demo">
+          <div class="mod">
+            <div class="mod-h"><span class="tape">Monitor</span><b>Trafik & koneksi</b><span class="led ok blink" style="margin-left:auto"></span></div>
+            <div style="padding:12px;display:flex;flex-direction:column;gap:8px">
+              <div class="row" style="justify-content:space-between"><span class="big num" style="font-size:28px">18<span class="unit">/60 mnt</span></span><span class="mono" style="font-size:11px;color:var(--ink3)">36 sampel · 30s</span></div>
+              <span class="meter big" data-p="30" data-plain="1"></span>
+              <div class="row"><button class="btn sm f">Hentikan</button><button class="btn ink sm f">Lihat sementara</button></div>
+            </div>
+          </div>
+        </div><div class="spec-meta"><h3>MonitorCard <span>berjalan</span></h3><b>Kapan dipakai:</b> monitor latar yang sedang berjalan. Selesai → MonitorReport.
+<pre>runId, title, elapsedMin, totalMin, samples, intervalSec</pre></div></div>
+
+        <div class="spec"><div class="spec-demo">
+          <div class="mod" style="padding:12px">
+            <div class="row"><span class="tape warn">Usulan</span><b style="font-size:14px">Batasi budi-rt03</b></div>
+            <div class="row" style="margin-top:10px;font-family:'JetBrains Mono',monospace;font-size:12px"><span>92M</span><span style="color:var(--ink3)">→</span><span style="font-weight:600">30M · 1 jam</span></div>
+            <div class="row" style="margin-top:12px"><button class="btn sm f">Ubah</button><button class="btn pri sm f">Tinjau</button></div>
+          </div>
+          <div class="mod" style="padding:10px 12px"><div class="row"><span class="led ok"></span><div style="flex:1"><b style="font-size:13.5px">Dibatasi 30 Mbps</b><div class="mono" style="font-size:10.5px;color:var(--ink3)">hapus otomatis 18:06</div></div><button class="btn sm"><svg class="i" style="width:15px;height:15px"><use href="#i-undo"/></svg>Batalkan</button></div></div>
+        </div><div class="spec-meta"><h3>ActionProposal · ActionResult</h3><b>Kapan dipakai:</b> setiap perubahan ke router. "Tinjau" membuka ConfirmSheet native. Model tidak pernah menyatakan berhasil.
+<pre>ActionProposal(proposalId, title, before, after, reversible)
+ActionResult(actionId, ok, message, undoAvailable)</pre></div></div>
+
+        <div class="spec"><div class="spec-demo">
+          <div class="mod">
+            <div class="mod-h"><span class="tape">Draf</span><b>Dashboard NOC</b><span class="src">4 widget</span></div>
+            <div style="padding:10px;display:grid;grid-template-columns:1fr 1fr;gap:6px">
+              <div style="grid-column:span 2;border:1px dashed var(--rule);border-radius:6px;padding:8px 10px;display:flex;justify-content:space-between;align-items:center"><span style="font-weight:700;font-size:12.5px">Interface tersibuk</span><span class="meter" data-p="78" style="width:90px"></span></div>
+              <div style="border:1px dashed var(--rule);border-radius:6px;padding:8px 10px"><div class="lbl">Ping luar</div><span class="big num" style="font-size:18px">12<span class="unit">ms</span></span></div>
+              <div style="border:1px dashed var(--rule);border-radius:6px;padding:8px 10px"><div class="lbl">Uptime</div><span class="big num" style="font-size:18px">14<span class="unit">hari</span></span></div>
+            </div>
+            <div class="row" style="padding:0 10px 10px"><button class="btn sm f">Buang</button><button class="btn sm f">Ubah</button><button class="btn pri sm f">Simpan</button></div>
+          </div>
+        </div><div class="spec-meta"><h3>DashboardPreview <span>draf</span></h3><b>Kapan dipakai:</b> setelah <code>dashboard_propose</code>. Garis putus-putus menandakan belum disimpan.
+<pre>proposalId, name
+widgets: List&lt;{title, type, size: full|half, preview}&gt;
+errors: List&lt;String&gt;?</pre></div></div>
+
+        <div class="spec"><div class="spec-demo">
+          <div class="mod" style="border-color:var(--crit-fill)"><div class="row" style="padding:10px 12px;align-items:flex-start"><span class="led crit" style="margin-top:4px"></span><div style="font-size:13px;line-height:1.45"><b>Core-1 tidak terjangkau</b><br><span style="color:var(--ink2)">Sejak 17:02. Data di bawah dari 17:01.</span></div></div></div>
+          <div class="cmd" style="margin:0;padding:0;flex-wrap:wrap"><button>siapa paling boros</button><button>cek client</button><button>log 1 jam</button></div>
+        </div><div class="spec-meta"><h3>Notice · ChoiceChips</h3><b>Kapan dipakai:</b> Notice untuk peringatan ≤ 2 kalimat. ChoiceChips untuk langkah lanjut (maks 3), tampil seperti perintah.
+<pre>Notice(level: info|warn|crit, title, text)
+ChoiceChips(options: List&lt;String&gt;)</pre></div></div>
+
+        <div class="spec"><div class="spec-demo">
+          <div class="mod">
+            <div class="mod-h"><span class="tape">WAN</span><b>Rx 1 jam</b><span class="src">puncak 1,41G</span></div>
+            <svg viewBox="0 0 320 110" style="display:block;width:100%;height:auto" data-trend="60,62,58,64,66,63,70,72,75,80,86,88,84,82,79,81" role="img" aria-label="Grafik trafik WAN satu jam"></svg>
+            <div class="mod-f"><span>16:05</span><span>17:05</span></div>
+          </div>
+        </div><div class="spec-meta"><h3>TrendChart <span>tren</span></h3><b>Kapan dipakai:</b> perubahan dalam waktu. Garis tangga tinta, ambang putus-putus, maks 120 titik.
+<pre>title, unit, points: List&lt;{t, v}&gt;, threshold?, asOf</pre></div></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- RULES -->
+  <section class="sec">
+    <div class="sec-n">05 / ATURAN</div>
+    <div>
+      <h2>Aturan untuk agent dan model</h2>
+      <div class="rules">
+        <div class="rule"><h3><span class="led ink"></span>Warna</h3><ul>
+          <li>Normal = tinta. Tidak ada biru untuk "normal".</li>
+          <li>Amber ≥ 70%, merah ≥ 90% atau down, hijau hanya untuk "berhasil" dan "sehat".</li>
+          <li>Cobalt hanya untuk satu aksi utama per layar dan penanda AI.</li>
+          <li>Status selalu ganda: LED/warna + teks atau angka.</li>
+        </ul></div>
+        <div class="rule"><h3><span class="led ink"></span>Susunan jawaban</h3><ul>
+          <li>Baris 1: LED + satu kalimat vonis.</li>
+          <li>Maks 3 modul, lalu ChoiceChips.</li>
+          <li>Setiap modul menyebut sumber (menu RouterOS) dan umur data.</li>
+          <li>Tidak ada paragraf &gt; 2 kalimat di jawaban.</li>
+        </ul></div>
+        <div class="rule"><h3><span class="led ink"></span>Tipografi</h3><ul>
+          <li>Archivo lebar 118–125% untuk judul dan angka besar.</li>
+          <li>Mono untuk IP, MAC, nama interface, waktu, perintah, sumber.</li>
+          <li>Satuan selalu mono kecil di samping angka.</li>
+          <li>Format Indonesia: 1.482 · 1,23 Gbps.</li>
+        </ul></div>
+        <div class="rule"><h3><span class="led crit"></span>Dilarang</h3><ul>
+          <li>Gradien, kaca buram, glow, emoji, ilustrasi orang.</li>
+          <li>Ikon di dalam lingkaran berwarna, kartu di dalam kartu.</li>
+          <li>Props warna/ukuran/ikon bebas dari model.</li>
+          <li>"Tentu!", "Semoga membantu", "Sebagai AI…".</li>
+        </ul></div>
+      </div>
+      <div class="rules" style="margin-top:14px">
+        <div class="rule"><h3>Ke Compose</h3><ul>
+          <li><code>SwColors</code>: paper, card, ink 1–3, rule 1–2, accent, ok/warn/crit × (teks, fill, bg). Dua set: terang & gelap.</li>
+          <li><code>SwType</code>: Archivo variable (bundel <code>res/font</code>, <code>FontVariation.width(122f)</code>) + JetBrains Mono.</li>
+          <li><code>SwShapes</code>: module 10dp, button 8dp, tape 3dp, led 2dp, segment 1.5dp.</li>
+          <li>Primitif bersama: <code>Tape</code>, <code>Led</code>, <code>SegmentMeter(pct, status)</code>, <code>Module(title, tape, source)</code>. Semua komponen OpenUI dibangun dari primitif ini.</li>
+        </ul></div>
+        <div class="rule"><h3>Gerak & sentuhan</h3><ul>
+          <li>Segmen meter menyala berurutan 20 ms per segmen saat data masuk.</li>
+          <li>LED berkedip hanya untuk status yang sedang berlangsung (warn/crit aktif, monitor berjalan).</li>
+          <li>Haptic ringan saat aksi berhasil, ganda saat gagal.</li>
+          <li>Target sentuh ≥ 44dp; baris daftar ≥ 48dp.</li>
+        </ul></div>
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+function meters(root){
+  root.querySelectorAll('.meter').forEach(m=>{
+    if(m.childElementCount) return;
+    const p=+m.dataset.p||0, on=Math.round(p/10), cls=m.dataset.plain?'s-n':(p>=90?'s-c':p>=70?'s-w':'s-n');
+    for(let k=1;k<=10;k++){const i=document.createElement('i');if(k<=on)i.className=cls;m.appendChild(i);}
+  });
+  root.querySelectorAll('.hist').forEach(h=>{
+    if(h.childElementCount) return;
+    const v=h.dataset.hist.split(',').map(Number),mx=Math.max(...v,1);
+    v.forEach(x=>{const i=document.createElement('i');i.style.height=Math.max(2,x/mx*26)+'px';if(x/mx>.6)i.className='p';h.appendChild(i);});
+  });
+  root.querySelectorAll('svg[data-spark]').forEach(s=>{
+    const v=s.dataset.spark.split(',').map(Number),mx=Math.max(...v),mn=Math.min(...v),w=120/(v.length-1);
+    const pts=v.map((x,i)=>`${(i*w).toFixed(1)},${(26-(x-mn)/(mx-mn||1)*22).toFixed(1)}`).join(' ');
+    const col=s.classList.contains('warn')?'var(--warn-fill)':'var(--ink)';
+    s.innerHTML=`<polyline points="${pts}" fill="none" stroke="${col}" stroke-width="1.8" stroke-linejoin="round" vector-effect="non-scaling-stroke"/>`;
+  });
+  root.querySelectorAll('svg[data-trend]').forEach(s=>{
+    const v=s.dataset.trend.split(',').map(Number),W=320,H=110,pad=8,w=(W-pad*2)/v.length,y=x=>H-pad-((x-50)/50)*(H-pad*2);
+    let d=`M${pad} ${y(v[0])}`;v.forEach((x,i)=>{d+=` H${pad+i*w} V${y(x)} H${pad+(i+1)*w}`;});
+    const th=y(85);
+    s.innerHTML=`<line x1="${pad}" x2="${W-pad}" y1="${th}" y2="${th}" stroke="var(--crit-fill)" stroke-dasharray="4 4" stroke-width="1"/><text x="${W-pad}" y="${th-5}" text-anchor="end" font-family="JetBrains Mono" font-size="9.5" fill="var(--crit)">85%</text><path d="${d}" fill="none" stroke="var(--ink)" stroke-width="1.8"/>`;
+  });
+}
+meters(document);
+document.getElementById('tg').onclick=e=>{
+  const on=document.body.classList.toggle('alld');
+  document.querySelectorAll('.themable').forEach(p=>{p.classList.toggle('dark',on);p.classList.toggle('light',!on);});
+  document.querySelectorAll('.spec-demo').forEach(p=>p.classList.toggle('dark',on));
+  e.currentTarget.lastChild.textContent=on?'Lihat mode terang':'Lihat mode gelap';
+};
+</script>
+</body>
+</html>

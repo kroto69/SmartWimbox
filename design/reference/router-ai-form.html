@@ -1,0 +1,497 @@
+<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>SmartWimbox · Router dan Model AI</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Archivo:wdth,wght@62..125,400..900&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --page:#E6E2D7;
+  --paper:#F3F0E8; --card:#FBFAF6; --ink:#17160F; --ink2:#4E4B43; --ink3:#696559;
+  --rule:#D8D2C3; --rule2:#E7E2D6; --led-off:#D6D0C0;
+  --accent:#2440E0; --accent-ink:#FFFFFF; --accent-bg:#E2E6FC;
+  --ok:#1C7A44; --ok-fill:#2E9A5A; --ok-bg:#DDEFE2;
+  --warn:#9A6200; --warn-fill:#EFA514; --warn-bg:#FAEAC5;
+  --crit:#B92D18; --crit-fill:#E2482E; --crit-bg:#F8DCD4;
+}
+[data-theme=dark]{
+  --page:#0A0A08;
+  --paper:#12120F; --card:#1B1B17; --ink:#EEEAE0; --ink2:#B9B4A7; --ink3:#958F82;
+  --rule:#33322B; --rule2:#28271F; --led-off:#37362E;
+  --accent:#8496FF; --accent-ink:#0E1030; --accent-bg:#20264A;
+  --ok:#5DCB8A; --ok-fill:#3FB672; --ok-bg:#16301F;
+  --warn:#F2B847; --warn-fill:#EFA514; --warn-bg:#352711;
+  --crit:#FF7A62; --crit-fill:#E8543A; --crit-bg:#3A1A14;
+}
+*{box-sizing:border-box}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--page);color:var(--ink);font-family:'Archivo',system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button,input,select{font:inherit;color:inherit}
+button{cursor:pointer;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+.mono{font-family:'JetBrains Mono',ui-monospace,monospace}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+.app{max-width:1080px;margin:0 auto;min-height:100dvh;background:var(--paper);display:flex;flex-direction:column;position:relative}
+@media(min-width:760px){body{padding:24px}.app{min-height:calc(100dvh - 48px);border-radius:14px;overflow:hidden;box-shadow:0 0 0 1px var(--rule)}}
+
+.top{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--rule)}
+.logo{font-weight:800;font-variation-settings:'wdth' 118;letter-spacing:-.01em;font-size:17px}
+.logo b{color:var(--accent)}
+.ibtn{width:44px;height:44px;border-radius:8px;border:1px solid var(--rule);background:var(--card);display:grid;place-items:center}
+.ibtn svg{width:20px;height:20px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.sp{flex:1}
+
+main{padding:16px;flex:1;display:grid;gap:14px;align-content:start;padding-bottom:96px}
+@media(min-width:900px){main{grid-template-columns:1.1fr 1fr;align-items:start;padding:20px}.col{display:grid;gap:14px}}
+.col{display:grid;gap:14px}
+h1{margin:4px 0 0;font-size:30px;line-height:1;font-weight:800;font-variation-settings:'wdth' 118;letter-spacing:-.02em}
+.lede{margin:6px 0 0;color:var(--ink2);font-size:14px;line-height:1.4}
+.head{grid-column:1/-1}
+
+.tape{display:inline-flex;align-items:center;gap:6px;background:var(--ink);color:var(--paper);font-family:'JetBrains Mono',monospace;font-size:10.5px;font-weight:600;letter-spacing:.07em;text-transform:uppercase;padding:4px 7px;border-radius:3px;white-space:nowrap}
+.tape.ac{background:var(--accent);color:var(--accent-ink)}
+.led{width:9px;height:9px;border-radius:2px;flex:none;background:var(--led-off)}
+.led.ok{background:var(--ok-fill)}.led.warn{background:var(--warn-fill)}.led.crit{background:var(--crit-fill)}
+.led.pulse{animation:p 1.1s steps(2) infinite}@keyframes p{50%{opacity:.25}}
+
+.mod{background:var(--card);border:1px solid var(--rule);border-radius:10px;overflow:hidden}
+.mod-h{display:flex;align-items:center;gap:8px;padding:10px 12px}
+.mod-h .src{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--ink3)}
+.mod-f{display:flex;gap:8px;padding:10px 12px;border-top:1px solid var(--rule2)}
+
+.btn{height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--rule);background:var(--card);font-weight:700;font-size:13.5px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:transform .08s}
+.btn:active{transform:scale(.98)}
+.btn.pri{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.ink{background:var(--ink);border-color:var(--ink);color:var(--paper)}
+.btn.crit{color:var(--crit);border-color:var(--crit)}
+.btn[disabled]{opacity:.45;pointer-events:none}
+.btn.full{flex:1}
+.btn svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+
+/* router rows */
+.rt{border-top:1px solid var(--rule2)}
+.rt-main{display:flex;align-items:center;gap:11px;padding:12px;width:100%;background:none;border:0;text-align:left;min-height:64px}
+.rt-main:active{background:var(--rule2)}
+.rt-body{min-width:0;flex:1}
+.rt-name{font-weight:800;font-size:15.5px;display:flex;align-items:center;gap:7px;flex-wrap:wrap}
+.rt-sub{font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink3);margin-top:3px;line-height:1.4;overflow-wrap:anywhere}
+.rt-ms{font-family:'JetBrains Mono',monospace;font-size:12px;font-weight:600;text-align:right;min-width:48px}
+.rt-ms small{display:block;font-size:10px;color:var(--ink3);font-weight:400}
+.rt.on .rt-main{background:linear-gradient(0deg,transparent,transparent);box-shadow:inset 3px 0 0 var(--accent)}
+.rt-more{display:none;gap:8px;padding:0 12px 12px;flex-wrap:wrap}
+.rt.open .rt-more{display:flex}
+.chev{width:44px;height:44px;margin-right:2px;border:0;background:none;display:grid;place-items:center;flex:none}
+.chev svg{width:18px;height:18px;stroke:var(--ink3);fill:none;stroke-width:2;transition:transform .15s}
+.rt.open .chev svg{transform:rotate(180deg)}
+.rt-wrap{display:flex;align-items:center}
+.rt-wrap .rt-main{flex:1;min-width:0}
+.skel{background:var(--rule2);border-radius:3px;height:12px}
+
+/* ai module */
+.kv{display:grid;grid-template-columns:auto 1fr;gap:6px 14px;padding:0 12px 12px;font-size:13px}
+.kv dt{font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);padding-top:2px}
+.kv dd{margin:0;font-weight:600;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.verdict{display:flex;gap:9px;align-items:center;padding:0 12px 12px;font-weight:700;font-size:14px}
+
+.note{display:flex;gap:10px;padding:12px;border:1px solid var(--rule);border-radius:10px;background:var(--card);font-size:13px;line-height:1.4;color:var(--ink2)}
+.note svg{width:18px;height:18px;flex:none;stroke:var(--ink);fill:none;stroke-width:1.8;margin-top:1px}
+.sw{display:flex;align-items:center;gap:12px;padding:12px;border-top:1px solid var(--rule2)}
+.sw:first-of-type{border-top:0}
+.sw .t{flex:1;font-weight:700;font-size:14px}.sw .t small{display:block;font-weight:500;color:var(--ink3);font-size:12px;margin-top:2px}
+.tg{position:relative;width:46px;height:28px;flex:none}
+.tg input{position:absolute;inset:0;opacity:0;margin:0;width:100%;height:100%;cursor:pointer}
+.tg span{position:absolute;inset:0;border-radius:6px;background:var(--led-off);transition:background .15s}
+.tg span::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:4px;background:var(--card);transition:transform .15s}
+.tg input:checked+span{background:var(--ink)}
+.tg input:checked+span::after{transform:translateX(18px);background:var(--paper)}
+.tg input:focus-visible+span{outline:2px solid var(--accent);outline-offset:2px}
+.tg input:disabled{cursor:not-allowed}.tg input:disabled+span{opacity:.6}
+
+/* nav */
+.nav{position:fixed;left:0;right:0;bottom:0;z-index:20;background:var(--paper);border-top:1px solid var(--rule);display:grid;grid-template-columns:repeat(4,1fr);padding-bottom:env(safe-area-inset-bottom);max-width:1080px;margin:0 auto}
+@media(min-width:760px){.nav{position:sticky;bottom:0;width:100%;max-width:none}}
+.nav button{height:60px;border:0;background:none;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;font-size:11.5px;font-weight:700;color:var(--ink3)}
+.nav button svg{width:22px;height:22px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav button.on{color:var(--ink);box-shadow:inset 0 3px 0 var(--ink)}
+
+/* sheet */
+.scrim{position:fixed;inset:0;background:rgba(10,10,8,.55);z-index:40;opacity:0;pointer-events:none;transition:opacity .18s}
+.scrim.show{opacity:1;pointer-events:auto}
+.sheet{position:fixed;left:0;right:0;bottom:0;z-index:41;background:var(--paper);border-radius:16px 16px 0 0;max-height:94dvh;display:flex;flex-direction:column;transform:translateY(105%);visibility:hidden;transition:transform .22s cubic-bezier(.2,.8,.2,1),visibility 0s .22s;max-width:560px;margin:0 auto;border:1px solid var(--rule);border-bottom:0}
+.sheet.show{transform:none;visibility:visible;transition:transform .22s cubic-bezier(.2,.8,.2,1)}
+@media(min-width:760px){.sheet{bottom:auto;top:50%;left:50%;right:auto;width:540px;border-radius:14px;border-bottom:1px solid var(--rule);transform:translate(-50%,-46%);opacity:0}.sheet.show{transform:translate(-50%,-50%);opacity:1}}
+.sh-h{display:flex;align-items:center;gap:10px;padding:14px 16px;border-bottom:1px solid var(--rule)}
+.sh-h .ttl{font-weight:800;font-size:19px;font-variation-settings:'wdth' 114;letter-spacing:-.01em;flex:1}
+.sh-b{overflow:auto;padding:4px 16px 16px;flex:1;overscroll-behavior:contain}
+.sh-f{display:flex;gap:8px;padding:12px 16px calc(12px + env(safe-area-inset-bottom));border-top:1px solid var(--rule);background:var(--paper)}
+
+.field{margin-top:14px}
+.field label,.lbl{display:flex;justify-content:space-between;font-family:'JetBrains Mono',monospace;font-size:10.5px;letter-spacing:.06em;text-transform:uppercase;color:var(--ink3);margin-bottom:6px}
+.field label em{font-style:normal;text-transform:none;letter-spacing:0}
+.inp{display:flex;align-items:center;height:48px;border:1px solid var(--rule);border-radius:8px;background:var(--card);padding:0 4px 0 12px;transition:border-color .12s}
+.inp:focus-within{border-color:var(--accent);box-shadow:0 0 0 3px var(--accent-bg)}
+.inp.bad{border-color:var(--crit);box-shadow:0 0 0 3px var(--crit-bg)}
+.inp input,.inp select{flex:1;min-width:0;border:0;outline:0;background:transparent;height:100%;font-size:15px;font-weight:600}
+.inp input.m{font-family:'JetBrains Mono',monospace;font-size:13.5px;font-weight:500}
+.inp .ib{width:40px;height:40px;border:0;background:none;display:grid;place-items:center;flex:none;color:var(--ink2)}
+.inp .ib svg{width:18px;height:18px;stroke:currentColor;fill:none;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.hint{font-size:12px;color:var(--ink3);margin-top:5px;line-height:1.35}
+.hint.bad{color:var(--crit);font-weight:600}
+.two{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
+.chips{display:flex;gap:7px;flex-wrap:wrap}
+.chip{height:36px;padding:0 11px;border-radius:6px;border:1px solid var(--rule);background:var(--card);font-weight:600;font-size:12.5px;color:var(--ink2);display:inline-flex;align-items:center;gap:5px}
+.chip.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.chip.m::before{content:"/";font-family:'JetBrains Mono',monospace;color:var(--accent);font-weight:600}
+.chip.on.m::before{color:var(--paper);opacity:.7}
+
+/* test steps */
+.steps{margin-top:16px;border:1px solid var(--rule);border-radius:10px;background:var(--card);overflow:hidden}
+.st{display:flex;align-items:center;gap:10px;padding:11px 12px;border-top:1px solid var(--rule2);font-size:13.5px;font-weight:600}
+.st:first-child{border-top:0}
+.st .r{margin-left:auto;font-family:'JetBrains Mono',monospace;font-size:11px;color:var(--ink3);font-weight:400;text-align:right}
+.st.idle{color:var(--ink3)}
+.result{margin-top:12px;border-radius:10px;padding:12px;font-size:13px;line-height:1.45;border:1px solid}
+.result.ok{background:var(--ok-bg);border-color:transparent;color:var(--ok)}
+.result.crit{background:var(--crit-bg);border-color:transparent;color:var(--crit)}
+.result b{display:block;font-size:14px;margin-bottom:2px}
+.result ul{margin:6px 0 0;padding-left:18px}
+
+/* toast */
+.toast{position:fixed;left:50%;bottom:calc(76px + env(safe-area-inset-bottom));transform:translate(-50%,20px);background:var(--ink);color:var(--paper);padding:11px 14px;border-radius:8px;font-size:13.5px;font-weight:600;display:flex;gap:12px;align-items:center;opacity:0;pointer-events:none;transition:all .18s;z-index:60;max-width:calc(100vw - 24px)}
+.toast.show{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+.toast button{background:none;border:0;color:var(--accent-bg);font-weight:800;text-decoration:underline;padding:6px}
+[data-theme=dark] .toast button{color:var(--accent)}
+.empty{padding:22px 16px;text-align:center;color:var(--ink2);font-size:13.5px}
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-chev" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></symbol>
+  <symbol id="i-eyeoff" viewBox="0 0 24 24"><path d="M3 3l18 18M10.6 6.1A10 10 0 0 1 12 5c6.4 0 10 7 10 7a17 17 0 0 1-3.2 4M6.6 6.7C3.7 8.5 2 12 2 12s3.6 7 10 7c1.6 0 3-.4 4.3-1M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
+  <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.9 4.9l1.4 1.4M17.7 17.7l1.4 1.4M2 12h2M20 12h2M4.9 19.1l1.4-1.4M17.7 6.3l1.4-1.4"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+  <symbol id="i-paste" viewBox="0 0 24 24"><rect x="8" y="3" width="8" height="4" rx="1"/><path d="M16 5h2a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h2"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 5 3.4 8 8 9 4.6-1 8-4 8-9V6l-8-3Z"/><path d="m9 12 2 2 4-4"/></symbol>
+  <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11 12 3l9 8v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1v-9Z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M21 12a8 8 0 0 1-11.7 7L4 20l1.2-4.4A8 8 0 1 1 21 12Z"/></symbol>
+  <symbol id="i-hist" viewBox="0 0 24 24"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5M12 7v5l3 2"/></symbol>
+  <symbol id="i-router" viewBox="0 0 24 24"><rect x="3" y="13" width="18" height="7" rx="1.5"/><path d="M7 16.5h.01M11 16.5h.01M7 13V9M17 13V9M12 13V6"/></symbol>
+</svg>
+
+<div class="app">
+  <header class="top">
+    <span class="logo">Smart<b>Wimbox</b></span>
+    <span class="tape" id="activeTape">Core-1</span>
+    <span class="sp"></span>
+    <button class="ibtn" id="theme" aria-label="Ganti tema terang atau gelap"><svg><use href="#i-sun"/></svg></button>
+  </header>
+
+  <main>
+    <div class="head">
+      <h1>Router</h1>
+      <p class="lede">Kelola semua router dan model AI-mu. Ketuk router untuk berpindah, tanpa login ulang jika sesinya masih hangat.</p>
+    </div>
+
+    <div class="col">
+      <section class="mod" aria-labelledby="rt-title">
+        <div class="mod-h"><span class="tape" id="rt-title">Router · <span id="rtCount">3</span></span><span class="src">WinBox · TCP 8291</span></div>
+        <div id="rtList"></div>
+        <div class="mod-f"><button class="btn pri full" id="addRt"><svg><use href="#i-plus"/></svg>Tambah router</button></div>
+      </section>
+    </div>
+
+    <div class="col">
+      <section class="mod" aria-labelledby="ai-title">
+        <div class="mod-h"><span class="tape ac" id="ai-title">Model AI</span><span class="src" id="aiProv">BYOK</span></div>
+        <div class="verdict"><span class="led ok" id="aiLed"></span><span id="aiVerdict">Siap · respons pertama 0,9 dtk</span></div>
+        <dl class="kv">
+          <dt>Endpoint</dt><dd class="mono" id="aiEp" style="font-size:12.5px">api.anthropic.com</dd>
+          <dt>Model</dt><dd class="mono" id="aiModel" style="font-size:12.5px">claude-sonnet-5-5</dd>
+          <dt>API key</dt><dd class="mono" id="aiKey" style="font-size:12.5px">sk-…••••a91f</dd>
+        </dl>
+        <div class="mod-f"><button class="btn full" id="editAi">Ubah model</button><button class="btn full" id="quickTest">Uji cepat</button></div>
+      </section>
+
+      <section class="mod" aria-label="Keamanan">
+        <label class="sw"><span class="t">Tanya dulu sebelum mengubah<small>Semua perubahan router lewat kartu konfirmasi</small></span><span class="tg"><input type="checkbox" checked disabled aria-label="Konfirmasi wajib"><span></span></span></label>
+        <label class="sw"><span class="t">Mode hanya baca<small>Blokir semua aksi tulis di router aktif</small></span><span class="tg"><input type="checkbox" id="ro" aria-label="Mode hanya baca"><span></span></span></label>
+        <label class="sw"><span class="t">Notifikasi laporan<small>Kabari saat monitor selesai</small></span><span class="tg"><input type="checkbox" checked aria-label="Notifikasi laporan"><span></span></span></label>
+      </section>
+
+      <div class="note"><svg viewBox="0 0 24 24"><use href="#i-shield"/></svg><span>API key dan password router disimpan terenkripsi di HP. Key hanya dikirim ke endpoint yang kamu isi. Password router dan secret PPPoE tidak pernah dikirim ke model.</span></div>
+    </div>
+  </main>
+
+  <nav class="nav" aria-label="Navigasi">
+    <button data-nav><svg viewBox="0 0 24 24"><use href="#i-home"/></svg>Pantau</button>
+    <button data-nav><svg viewBox="0 0 24 24"><use href="#i-chat"/></svg>Tanya</button>
+    <button data-nav><svg viewBox="0 0 24 24"><use href="#i-hist"/></svg>Riwayat</button>
+    <button class="on" aria-current="page"><svg viewBox="0 0 24 24"><use href="#i-router"/></svg>Router</button>
+  </nav>
+</div>
+
+<div class="scrim" id="scrim"></div>
+
+<!-- SHEET: router -->
+<div class="sheet" id="shRt" role="dialog" aria-modal="true" aria-labelledby="shRtT">
+  <div class="sh-h"><span class="ttl" id="shRtT">Tambah router</span><button class="ibtn" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
+  <div class="sh-b">
+    <div class="field"><label for="fName">Nama <em>tampil di pemilih router</em></label><div class="inp"><input id="fName" placeholder="mis. POP-Selatan" autocomplete="off"></div></div>
+    <div class="two">
+      <div class="field"><label for="fHost">IP atau host</label><div class="inp" id="fHostW"><input class="m" id="fHost" inputmode="decimal" placeholder="10.0.0.1" autocomplete="off"></div></div>
+      <div class="field"><label for="fPort">Port</label><div class="inp"><input class="m" id="fPort" inputmode="numeric" value="8291"></div></div>
+    </div>
+    <div class="hint bad" id="hostErr" hidden></div>
+    <div class="two">
+      <div class="field"><label for="fUser">Username</label><div class="inp"><input class="m" id="fUser" placeholder="smartwimbox" autocomplete="off" autocapitalize="off"></div></div>
+      <div class="field"><label for="fPass">Password</label><div class="inp"><input class="m" id="fPass" type="password" autocomplete="off"><button class="ib" type="button" data-eye="fPass" aria-label="Tampilkan password"><svg><use href="#i-eye"/></svg></button></div></div>
+    </div>
+    <div class="hint">Disarankan user khusus dengan group <b>read</b> untuk mulai. Naikkan ke <b>write</b> hanya bila perlu mengubah.</div>
+
+    <div class="field"><div class="lbl">Grup</div><div class="chips" id="grp"><button class="chip on" data-g="Core">Core</button><button class="chip" data-g="POP">POP</button><button class="chip" data-g="Lab">Lab</button><button class="chip" data-g="Klien">Klien</button></div></div>
+
+    <div class="steps" id="steps" aria-live="polite" hidden>
+      <div class="st idle" data-s="0"><span class="led"></span>TCP terjangkau<span class="r">—</span></div>
+      <div class="st idle" data-s="1"><span class="led"></span>Login<span class="r">—</span></div>
+      <div class="st idle" data-s="2"><span class="led"></span>Baca info sistem<span class="r">—</span></div>
+    </div>
+    <div id="rtResult" aria-live="polite"></div>
+
+    <div class="field" id="wanW" hidden><label for="fWan">Interface WAN <em>untuk grafik uplink</em></label><div class="inp"><select id="fWan"><option>ether1-WAN</option><option>sfp-sfpplus1</option><option>bonding-uplink</option></select></div></div>
+  </div>
+  <div class="sh-f"><button class="btn full" id="lan">Cari di LAN</button><button class="btn ink full" id="testRt">Uji koneksi</button><button class="btn pri full" id="saveRt" disabled>Simpan</button></div>
+</div>
+
+<!-- SHEET: AI -->
+<div class="sheet" id="shAi" role="dialog" aria-modal="true" aria-labelledby="shAiT">
+  <div class="sh-h"><span class="ttl" id="shAiT">Model AI</span><button class="ibtn" data-close aria-label="Tutup"><svg><use href="#i-x"/></svg></button></div>
+  <div class="sh-b">
+    <div class="field"><div class="lbl">Penyedia</div>
+      <div class="chips" id="presets">
+        <button class="chip m" data-p="free">OpenUI gratis</button>
+        <button class="chip m" data-p="anthropic">Anthropic</button>
+        <button class="chip m" data-p="openai">OpenAI</button>
+        <button class="chip m" data-p="gemini">Gemini</button>
+        <button class="chip m" data-p="openrouter">OpenRouter</button>
+        <button class="chip m" data-p="groq">Groq</button>
+        <button class="chip m" data-p="ollama">Ollama lokal</button>
+        <button class="chip m" data-p="custom">Lainnya</button>
+      </div>
+    </div>
+    <div class="field"><label for="aEp">Endpoint <em id="aProto">kompatibel OpenAI</em></label><div class="inp" id="aEpW"><input class="m" id="aEp" inputmode="url" placeholder="https://…/v1" autocomplete="off" autocapitalize="off" spellcheck="false"></div></div>
+    <div class="hint" id="aEpHint"></div>
+    <div class="field"><label for="aKey">API key</label><div class="inp"><input class="m" id="aKey" type="password" placeholder="tempel key" autocomplete="off" autocapitalize="off" spellcheck="false"><button class="ib" type="button" id="pasteKey" aria-label="Tempel dari papan klip"><svg><use href="#i-paste"/></svg></button><button class="ib" type="button" data-eye="aKey" aria-label="Tampilkan key"><svg><use href="#i-eye"/></svg></button></div></div>
+    <div class="field"><label for="aModel">Model <em><button type="button" id="fetchModels" style="background:none;border:0;color:var(--accent);font-weight:700;padding:0;font-size:12px;text-decoration:underline">ambil daftar dari endpoint</button></em></label><div class="inp"><input class="m" id="aModel" list="models" placeholder="nama model persis" autocomplete="off" autocapitalize="off" spellcheck="false"><datalist id="models"></datalist></div></div>
+    <div class="hint">Pilih model yang patuh instruksi dan mendukung tool atau function calling. Model kecil sering salah format OpenUI.</div>
+
+    <div class="steps" id="aSteps" aria-live="polite" hidden>
+      <div class="st idle"><span class="led"></span>Endpoint terjangkau<span class="r">—</span></div>
+      <div class="st idle"><span class="led"></span>Key diterima<span class="r">—</span></div>
+      <div class="st idle"><span class="led"></span>Model merespons (streaming)<span class="r">—</span></div>
+      <div class="st idle"><span class="led"></span>Format OpenUI Lang valid<span class="r">—</span></div>
+    </div>
+    <div id="aResult" aria-live="polite"></div>
+  </div>
+  <div class="sh-f"><button class="btn ink full" id="testAi">Uji model</button><button class="btn pri full" id="saveAi" disabled>Simpan</button></div>
+</div>
+
+<div class="toast" id="toast" role="status"><span id="tMsg"></span><button id="tUndo" hidden>Batalkan</button></div>
+
+<script>
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const wait=ms=>new Promise(r=>setTimeout(r,ms));
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* tema */
+try{if(localStorage.getItem('sw-theme')==='dark')document.documentElement.dataset.theme='dark'}catch(e){}
+$('#theme').onclick=()=>{const d=document.documentElement;d.dataset.theme=d.dataset.theme==='dark'?'':'dark';try{localStorage.setItem('sw-theme',d.dataset.theme)}catch(e){}};
+$$('[data-nav]').forEach(b=>b.onclick=()=>toast('Tab lain: lihat design-system.html'));
+
+/* toast */
+let tt,undoFn;
+function toast(m,undo){$('#tMsg').textContent=m;undoFn=undo||null;$('#tUndo').hidden=!undo;$('#toast').classList.add('show');clearTimeout(tt);tt=setTimeout(()=>$('#toast').classList.remove('show'),undo?5000:2600)}
+$('#tUndo').onclick=()=>{if(undoFn)undoFn();$('#toast').classList.remove('show')};
+
+/* sheet */
+let openSh=null,lastFocus=null;
+function show(el){lastFocus=document.activeElement;openSh=el;$('#scrim').classList.add('show');el.classList.add('show');setTimeout(()=>{const f=$('input:not([disabled])',el);f&&f.focus()},230)}
+function hide(){if(!openSh)return;openSh.classList.remove('show');$('#scrim').classList.remove('show');openSh=null;lastFocus&&lastFocus.focus()}
+$('#scrim').onclick=hide;$$('[data-close]').forEach(b=>b.onclick=hide);
+document.addEventListener('keydown',e=>{if(e.key==='Escape')hide()});
+$$('[data-eye]').forEach(b=>b.onclick=()=>{const i=$('#'+b.dataset.eye);const s=i.type==='password';i.type=s?'text':'password';b.innerHTML=`<svg><use href="#${s?'i-eyeoff':'i-eye'}"/></svg>`;b.setAttribute('aria-label',s?'Sembunyikan':'Tampilkan')});
+
+/* ===== ROUTER ===== */
+let routers=[
+ {id:1,name:'Core-1',host:'10.0.0.1',port:8291,board:'CCR2116',ver:'v7.16',mode:'EC-SRP5',ms:38,st:'ok',grp:'Core',warm:true},
+ {id:2,name:'POP-Selatan',host:'10.20.1.1',port:8291,board:'RB4011',ver:'v7.14',mode:'EC-SRP5',ms:61,st:'warn',grp:'POP',warm:true},
+ {id:3,name:'Lab-hEX',host:'192.168.88.1',port:8291,board:'RB750Gr3',ver:'v6.49',mode:'MD5',ms:null,st:'off',grp:'Lab',warm:false}
+];
+let active=1,nid=4;
+function renderRt(){
+  $('#rtCount').textContent=routers.length;
+  const a=routers.find(r=>r.id===active);$('#activeTape').textContent=a?a.name:'—';
+  if(!routers.length){$('#rtList').innerHTML='<div class="empty">Belum ada router. Tambahkan satu untuk mulai.</div>';return}
+  $('#rtList').innerHTML=routers.map(r=>`
+  <div class="rt ${r.id===active?'on':''}" data-id="${r.id}">
+    <div class="rt-wrap">
+      <button class="rt-main" data-use="${r.id}" aria-label="Pakai ${esc(r.name)}">
+        <span class="led ${r.st==='off'?'':r.st}"></span>
+        <span class="rt-body">
+          <span class="rt-name">${esc(r.name)} ${r.id===active?'<span class="tape ac">Aktif</span>':''}<span class="tape" style="background:var(--rule);color:var(--ink2)">${esc(r.grp)}</span></span>
+          <span class="rt-sub" style="display:block">${esc(r.host)}:${r.port} · ${esc(r.ver)} · ${esc(r.mode).replace('-','\u2011')}</span>
+        </span>
+        <span class="rt-ms">${r.ms?r.ms+' ms':'—'}<small>${r.st==='off'?'siaga':r.warm?'sesi hangat':'dingin'}</small></span>
+      </button>
+      <button class="chev" data-more="${r.id}" aria-label="Opsi ${esc(r.name)}" aria-expanded="false"><svg viewBox="0 0 24 24"><use href="#i-chev"/></svg></button>
+    </div>
+    <div class="rt-more">
+      <button class="btn" data-retest="${r.id}">Uji koneksi</button>
+      <button class="btn" data-edit="${r.id}">Ubah</button>
+      <button class="btn crit" data-del="${r.id}">Hapus</button>
+    </div>
+  </div>`).join('');
+}
+document.addEventListener('click',async e=>{
+  const u=e.target.closest('[data-use]');
+  if(u){const id=+u.dataset.use;if(id===active)return;const r=routers.find(x=>x.id===id);active=id;renderRt();
+    toast(r.warm?`Beralih ke ${r.name} · 0,2 dtk (sesi hangat)`:`Beralih ke ${r.name} · menyambung…`);
+    if(!r.warm){await wait(900);r.warm=true;r.st=r.st==='off'?'ok':r.st;r.ms=r.ms||44;renderRt();toast(`${r.name} tersambung · ${r.mode}`)}return}
+  const m=e.target.closest('[data-more]');
+  if(m){const row=m.closest('.rt');row.classList.toggle('open');m.setAttribute('aria-expanded',row.classList.contains('open'));return}
+  const d=e.target.closest('[data-del]');
+  if(d){const id=+d.dataset.del;const i=routers.findIndex(x=>x.id===id);const [r]=routers.splice(i,1);if(active===id)active=routers[0]?.id||0;renderRt();
+    toast(`${r.name} dihapus`,()=>{routers.splice(i,0,r);if(!active)active=r.id;renderRt()});return}
+  const ed=e.target.closest('[data-edit]');
+  if(ed){openRt(routers.find(x=>x.id===+ed.dataset.edit));return}
+  const rt=e.target.closest('[data-retest]');
+  if(rt){const r=routers.find(x=>x.id===+rt.dataset.retest);rt.disabled=true;rt.textContent='Menguji…';await wait(900);r.ms=30+Math.round(Math.random()*40);r.st='ok';renderRt();toast(`${r.name} OK · ${r.ms} ms`);return}
+});
+
+/* form router */
+let editing=null,tested=false;
+const ipRe=/^((25[0-5]|2[0-4]\d|1?\d?\d)(\.|$)){4}$/;
+function resetSteps(){$('#steps').hidden=true;$$('#steps .st').forEach(s=>{s.className='st idle';$('.led',s).className='led';$('.r',s).textContent='—'});$('#rtResult').innerHTML='';$('#wanW').hidden=true;$('#saveRt').disabled=true;tested=false}
+function openRt(r){
+  editing=r||null;resetSteps();
+  $('#shRtT').textContent=r?'Ubah router':'Tambah router';
+  $('#fName').value=r?r.name:'';$('#fHost').value=r?r.host:'';$('#fPort').value=r?r.port:8291;$('#fUser').value=r?'smartwimbox':'';$('#fPass').value=r?'secret-tersimpan':'';
+  $$('#grp .chip').forEach(c=>c.classList.toggle('on',c.dataset.g===(r?r.grp:'Core')));
+  $('#fHostW').classList.remove('bad');$('#hostErr').hidden=true;
+  show($('#shRt'));
+}
+$('#addRt').onclick=()=>openRt(null);
+$('#grp').onclick=e=>{const c=e.target.closest('.chip');if(!c)return;$$('#grp .chip').forEach(x=>x.classList.toggle('on',x===c))};
+$('#fHost').oninput=()=>{const v=$('#fHost').value.trim();const bad=v&&/^[\d.]+$/.test(v)&&!ipRe.test(v);$('#fHostW').classList.toggle('bad',bad);$('#hostErr').hidden=!bad;$('#hostErr').textContent=bad?'Format IP belum benar':'';resetSteps()};
+['fName','fPort','fUser','fPass'].forEach(id=>$('#'+id).addEventListener('input',()=>{if(tested)resetSteps()}));
+$('#lan').onclick=async()=>{const b=$('#lan');b.disabled=true;b.textContent='Mencari…';await wait(1100);b.disabled=false;b.textContent='Cari di LAN';$('#fHost').value='192.168.88.1';$('#fName').value=$('#fName').value||'MikroTik';toast('Ketemu 1 router lewat MNDP · RB750Gr3');resetSteps()};
+
+async function step(i,fn){
+  const s=$(`#steps .st[data-s="${i}"]`);s.className='st';$('.led',s).className='led warn pulse';
+  const r=await fn();$('.led',s).className='led '+(r.ok?'ok':'crit');$('.r',s).textContent=r.t;return r.ok;
+}
+$('#testRt').onclick=async()=>{
+  const host=$('#fHost').value.trim(),user=$('#fUser').value.trim(),pass=$('#fPass').value;
+  if(!ipRe.test(host)&&!/^[a-z0-9.-]+\.[a-z]{2,}$/i.test(host)){$('#fHostW').classList.add('bad');$('#hostErr').hidden=false;$('#hostErr').textContent='Isi IP atau hostname yang valid';$('#fHost').focus();return}
+  if(!user||!pass){toast('Isi username dan password dulu');return}
+  const b=$('#testRt');b.disabled=true;b.textContent='Menguji…';resetSteps();$('#steps').hidden=false;
+  const legacy=host==='192.168.88.1', dead=host.endsWith('.99');
+  let ok=await step(0,async()=>{await wait(500);return dead?{ok:false,t:'timeout 5 dtk'}:{ok:true,t:(30+Math.round(Math.random()*30))+' ms'}});
+  if(ok)ok=await step(1,async()=>{await wait(legacy?1600:700);return pass==='salah'?{ok:false,t:'ditolak'}:{ok:true,t:legacy?'MD5 · 3,4 dtk':'EC-SRP5 · 0,6 dtk'}});
+  else $$('#steps .st').slice(1).forEach(s=>$('.r',s).textContent='dilewati');
+  if(ok)ok=await step(2,async()=>{await wait(500);return {ok:true,t:legacy?'RB750Gr3 · v6.49':'CCR2116 · v7.16'}});
+  b.disabled=false;b.textContent='Uji ulang';
+  if(ok){tested=true;$('#wanW').hidden=false;$('#saveRt').disabled=false;
+    $('#rtResult').innerHTML=`<div class="result ok"><b>Terhubung</b>${legacy?'Router RouterOS v6 memakai login lama, jadi login butuh beberapa detik. Wajar.':'Login aman EC-SRP5 berhasil.'}</div>`;
+    if(!$('#fName').value)$('#fName').value=legacy?'Lab-hEX':'Core-2';
+  }else if(pass==='salah'){
+    $('#rtResult').innerHTML=`<div class="result crit"><b>Login ditolak</b>Username atau password salah, atau user tidak punya akses winbox.</div>`;
+  }else{
+    $('#rtResult').innerHTML=`<div class="result crit"><b>Tidak terjangkau</b>Cek berurutan:<ul><li>HP satu jaringan atau VPN dengan router</li><li><span class="mono">/ip service</span> winbox aktif dan port ${esc($('#fPort').value)} benar</li><li>Firewall tidak memblokir TCP ${esc($('#fPort').value)} dari alamat HP</li><li>Android 17+: izinkan akses jaringan lokal untuk app</li></ul></div>`;
+  }
+};
+$('#saveRt').onclick=()=>{
+  const name=$('#fName').value.trim()||'Router baru',host=$('#fHost').value.trim(),grp=$('#grp .on').dataset.g,port=+$('#fPort').value||8291;
+  const legacy=host==='192.168.88.1';
+  if(editing){Object.assign(editing,{name,host,port,grp});toast(`${name} diperbarui`)}
+  else{const r={id:nid++,name,host,port,board:legacy?'RB750Gr3':'CCR2116',ver:legacy?'v6.49':'v7.16',mode:legacy?'MD5':'EC-SRP5',ms:42,st:'ok',grp,warm:true};routers.push(r);active=r.id;toast(`${name} ditambahkan dan jadi aktif`)}
+  hide();renderRt();
+};
+
+/* ===== MODEL AI ===== */
+const PRE={
+  free:{ep:'(dikelola OpenUI Cloud)',model:'default',proto:'OpenUI Cloud',key:false,hint:'Tanpa key. Ada batas 3.000 panggilan per bulan. Cocok untuk mencoba.'},
+  anthropic:{ep:'https://api.anthropic.com',model:'',proto:'Anthropic Messages',key:true,hint:'Pakai API Anthropic langsung.'},
+  openai:{ep:'https://api.openai.com/v1',model:'',proto:'kompatibel OpenAI',key:true,hint:''},
+  gemini:{ep:'https://generativelanguage.googleapis.com/v1beta/openai',model:'',proto:'kompatibel OpenAI',key:true,hint:'Memakai lapisan kompatibel OpenAI milik Gemini.'},
+  openrouter:{ep:'https://openrouter.ai/api/v1',model:'',proto:'kompatibel OpenAI',key:true,hint:'Satu key untuk banyak model.'},
+  groq:{ep:'https://api.groq.com/openai/v1',model:'',proto:'kompatibel OpenAI',key:true,hint:''},
+  ollama:{ep:'http://192.168.1.10:11434/v1',model:'',proto:'kompatibel OpenAI',key:false,hint:'Model jalan di komputermu sendiri. Alamat http hanya diizinkan untuk jaringan lokal.'},
+  custom:{ep:'',model:'',proto:'kompatibel OpenAI',key:true,hint:'Isi base URL layanan apa pun yang meniru API OpenAI (LiteLLM, vLLM, LM Studio, dll).'}
+};
+let ai={p:'anthropic',ep:'https://api.anthropic.com',model:'claude-sonnet-5-5',key:'sk-ant-xxxxxxxxxxxxxxxxa91f',ms:900,ok:true};
+let aiTested=false;
+function maskKey(k){return k?(k.slice(0,3)+'…••••'+k.slice(-4)):'—'}
+function renderAi(){
+  $('#aiProv').textContent=ai.p==='free'?'GRATIS':'BYOK';
+  $('#aiEp').textContent=ai.ep.replace(/^https?:\/\//,'');
+  $('#aiModel').textContent=ai.model||'—';
+  $('#aiKey').textContent=PRE[ai.p].key?maskKey(ai.key):'tanpa key';
+  $('#aiLed').className='led '+(ai.ok?'ok':'crit');
+  $('#aiVerdict').textContent=ai.ok?`Siap · respons pertama ${(ai.ms/1000).toFixed(1).replace('.',',')} dtk`:'Perlu diperiksa';
+}
+function pickPreset(p,keep){
+  const P=PRE[p];$$('#presets .chip').forEach(c=>c.classList.toggle('on',c.dataset.p===p));
+  if(!keep){$('#aEp').value=p==='free'?'':P.ep;$('#aModel').value=p==='free'?'default':P.model;}
+  $('#aProto').textContent=P.proto;
+  const free=p==='free';$('#aEp').disabled=free;$('#aKey').disabled=!P.key;$('#aKey').placeholder=P.key?'tempel key':'tidak perlu';$('#pasteKey').disabled=!P.key;
+  $('#aEp').placeholder=free?'(dikelola OpenUI Cloud)':'https://…/v1';
+  $('#aEpHint').textContent=P.hint;$('#aEpHint').className='hint';
+  $('#models').innerHTML='';resetAi();
+}
+function resetAi(){aiTested=false;$('#aSteps').hidden=true;$$('#aSteps .st').forEach(s=>{s.className='st idle';$('.led',s).className='led';$('.r',s).textContent='—'});$('#aResult').innerHTML='';$('#saveAi').disabled=true}
+function validEp(){const p=$('#aEp').value.trim(),free=$('#presets .on')?.dataset.p==='free';if(free)return true;
+  if(!/^https?:\/\/[^\s/]+/.test(p)){$('#aEpW').classList.add('bad');$('#aEpHint').textContent='Endpoint harus diawali https:// (atau http:// untuk jaringan lokal)';$('#aEpHint').className='hint bad';return false}
+  if(/^http:\/\//.test(p)&&!/^http:\/\/(localhost|127\.|10\.|192\.168\.|172\.(1[6-9]|2\d|3[01])\.)/.test(p)){$('#aEpW').classList.add('bad');$('#aEpHint').textContent='http:// hanya untuk jaringan lokal. Pakai https:// untuk internet.';$('#aEpHint').className='hint bad';return false}
+  $('#aEpW').classList.remove('bad');$('#aEpHint').className='hint';return true}
+$('#presets').onclick=e=>{const c=e.target.closest('.chip');if(c)pickPreset(c.dataset.p)};
+['aEp','aKey','aModel'].forEach(id=>$('#'+id).addEventListener('input',()=>{resetAi();if(id==='aEp')$('#aEpW').classList.remove('bad')}));
+$('#pasteKey').onclick=async()=>{try{const t=await navigator.clipboard.readText();if(t){$('#aKey').value=t.trim();resetAi();toast('Key ditempel')}}catch(e){toast('Izin papan klip ditolak. Tempel manual.')}};
+$('#fetchModels').onclick=async()=>{
+  if(!validEp())return;const b=$('#fetchModels');b.textContent='mengambil…';await wait(800);b.textContent='ambil daftar dari endpoint';
+  const p=$('#presets .on').dataset.p;const L={anthropic:['claude-sonnet-5-5','claude-opus-5-5','claude-haiku-5-5'],ollama:['llama3.1:8b','qwen2.5:14b']}[p]||['model-a','model-b','model-c'];
+  $('#models').innerHTML=L.map(m=>`<option value="${m}">`).join('');$('#aModel').focus();toast(`${L.length} model ditemukan (contoh). Ketuk kolom Model.`);
+};
+async function runAiTest(){
+  if(!validEp())return false;
+  const p=$('#presets .on').dataset.p,P=PRE[p];
+  if(P.key&&!$('#aKey').value.trim()){toast('Isi API key dulu');$('#aKey').focus();return false}
+  if(!$('#aModel').value.trim()){toast('Isi nama model dulu');$('#aModel').focus();return false}
+  resetAi();$('#aSteps').hidden=false;const S=$$('#aSteps .st');
+  const run=async(i,ms,t,bad)=>{const s=S[i];s.className='st';$('.led',s).className='led warn pulse';await wait(ms);$('.led',s).className='led '+(bad?'crit':'ok');$('.r',s).textContent=t;return !bad};
+  const key=$('#aKey').value.trim();
+  let ok=await run(0,500,'180 ms');
+  if(ok)ok=await run(1,500,key==='salah'?'401 ditolak':'200',key==='salah');
+  if(ok)ok=await run(2,900,'pertama 0,9 dtk · 48 tok/dtk');
+  if(ok){const weak=/mini|small|1b|3b|7b|8b/i.test($('#aModel').value);ok=await run(3,700,weak?'ada kesalahan':'lolos',false);
+    $('#aResult').innerHTML=weak?`<div class="result" style="background:var(--warn-bg);color:var(--warn);border-color:transparent"><b>Bisa dipakai, tapi kurang andal</b>Model kecil kadang salah menulis komponen. App akan mencoba memperbaiki otomatis, namun jawaban bisa lebih sering jatuh ke teks biasa.</div>`
+    :`<div class="result ok"><b>Siap dipakai</b>Respons pertama sekitar 0,9 dtk. Tampilan jawaban tetap sama apa pun modelnya, karena komponen diatur app.</div>`}
+  else{S.slice(ok?9:(key==='salah'?2:99)).forEach(s=>$('.r',s).textContent='dilewati');
+    $('#aResult').innerHTML=`<div class="result crit"><b>${key==='salah'?'API key ditolak':'Gagal'}</b>Periksa key, saldo atau kuota, dan apakah model ini tersedia untuk key-mu.</div>`}
+  if(ok){aiTested=true;$('#saveAi').disabled=false}
+  return ok;
+}
+$('#testAi').onclick=async()=>{const b=$('#testAi');b.disabled=true;b.textContent='Menguji…';await runAiTest();b.disabled=false;b.textContent='Uji ulang'};
+$('#editAi').onclick=()=>{pickPreset(ai.p,true);$('#aEp').value=ai.p==='free'?'':ai.ep;$('#aKey').value=ai.key;$('#aModel').value=ai.model;$('#aEpW').classList.remove('bad');show($('#shAi'))};
+$('#saveAi').onclick=()=>{const p=$('#presets .on').dataset.p;ai={p,ep:p==='free'?'(OpenUI Cloud)':$('#aEp').value.trim(),model:$('#aModel').value.trim(),key:$('#aKey').value.trim(),ms:900,ok:true};renderAi();hide();toast('Model AI disimpan')};
+$('#quickTest').onclick=async()=>{const b=$('#quickTest');b.disabled=true;b.textContent='Menguji…';$('#aiLed').className='led warn pulse';await wait(900);$('#aiLed').className='led ok';b.disabled=false;b.textContent='Uji cepat';ai.ms=700+Math.round(Math.random()*400);renderAi();toast('Model merespons · '+(ai.ms/1000).toFixed(1).replace('.',',')+' dtk')};
+$('#ro').onchange=e=>toast(e.target.checked?'Hanya baca aktif. Aksi tulis diblokir.':'Mode hanya baca dimatikan');
+
+renderRt();renderAi();
+</script>
+</body>
+</html>

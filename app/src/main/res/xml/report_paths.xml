@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<paths>
+    <!-- Hanya folder laporan sementara; tidak ada akses ke database atau kredensial. -->
+    <cache-path name="reports" path="reports/" />
+</paths>

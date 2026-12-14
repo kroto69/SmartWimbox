@@ -1,0 +1,7 @@
+<resources>
+    <!-- Token V4 untuk jendela awal dan ikon (sumber: SwTheme.kt). -->
+    <color name="paper">#EFECE6</color>
+    <color name="ink">#18181B</color>
+    <color name="ic_bg">#18181B</color>
+    <color name="accent">#F694C1</color>
+</resources>

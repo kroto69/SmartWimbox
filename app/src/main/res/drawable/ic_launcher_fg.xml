@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ikon V4: tiga batang naik (terang) + LED pink, di atas latar tinta (@color/ic_bg). Sama dengan SwLogo. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp" android:height="108dp" android:viewportWidth="108" android:viewportHeight="108">
+    <path android:fillColor="#EFECE6" android:pathData="M38.6,58.4h2.64a2.2,2.2 0,0 1,2.2,2.2v8.8a2.2,2.2 0,0 1,-2.2,2.2h-2.64a2.2,2.2 0,0 1,-2.2,-2.2v-8.8a2.2,2.2 0,0 1,2.2,-2.2zM49.6,50.7h2.64a2.2,2.2 0,0 1,2.2,2.2v16.5a2.2,2.2 0,0 1,-2.2,2.2h-2.64a2.2,2.2 0,0 1,-2.2,-2.2v-16.5a2.2,2.2 0,0 1,2.2,-2.2zM60.6,43h2.64a2.2,2.2 0,0 1,2.2,2.2v24.2a2.2,2.2 0,0 1,-2.2,2.2h-2.64a2.2,2.2 0,0 1,-2.2,-2.2v-24.2a2.2,2.2 0,0 1,2.2,-2.2z"/>
+    <path android:fillColor="#F694C1" android:pathData="M69.4,35.52h4.84v4.84h-4.84z"/>
+</vector>

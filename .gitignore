@@ -1,0 +1,15 @@
+.gradle/
+build/
+/local.properties
+.idea/
+*.iml
+.kotlin/
+tools/node_modules/
+captures/
+*.apk
+*.aab
+.DS_Store
+ui.xml
+
+# Catatan tugas pribadi (tidak dipublikasikan)
+/PROMPT-*.md
