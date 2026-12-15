@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.monitor
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.data.db.MonitorDao
 import id.smartwimbox.data.db.MonitorRunEntity
 import id.smartwimbox.data.db.MonitorSampleEntity
@@ -88,20 +91,20 @@ object ReportBuilder {
 
     fun toInfo(r: Report): ReportInfo {
         val highlights = buildList {
-            r.wanRxPeak?.let { add("Puncak WAN ${Fmt.bps(it)}" + (r.wanRxPeakAt?.let { t -> " pukul ${Fmt.hm(t)}" } ?: "") + ".") }
-            r.cpuPeak?.let { add("CPU rata-rata ${"%.0f".format(r.cpuAvg ?: 0.0)}%, puncak $it%" + (r.cpuPeakAt?.let { t -> " pukul ${Fmt.hm(t)}" } ?: "") + ".") }
-            if (r.pppMin != null && r.pppMax != null) add("Client aktif ${Fmt.int(r.pppMin)}–${Fmt.int(r.pppMax)}.")
-            add(if (r.disconnects == 0) "Tidak ada sesi putus." else "${Fmt.int(r.disconnects)} sesi putus" + (r.topFlapping.firstOrNull()?.let { ", terbanyak ${it.name} (${it.count}×)." } ?: "."))
-            if (r.gapSec > 0) add("Data bolong ${Fmt.minutes((r.gapSec / 60).toInt().coerceAtLeast(1))} karena router tidak terjangkau.")
-            if (r.stoppedEarly) add("Dihentikan sebelum waktunya.")
+            r.wanRxPeak?.let { add(tr(R.string.s_puncak_wan_cab78, Fmt.bps(it)) + (r.wanRxPeakAt?.let { t -> " pukul ${Fmt.hm(t)}" } ?: "") + ".") }
+            r.cpuPeak?.let { add(tr(R.string.s_cpu_rata_rata_puncak_0c1d4, "%.0f".format(r.cpuAvg ?: 0.0), it) + (r.cpuPeakAt?.let { t -> " pukul ${Fmt.hm(t)}" } ?: "") + ".") }
+            if (r.pppMin != null && r.pppMax != null) add(tr(R.string.s_client_aktif_0c7af, Fmt.int(r.pppMin), Fmt.int(r.pppMax)))
+            add(if (r.disconnects == 0) tr(R.string.s_tidak_ada_sesi_putus_41c2d) else tr(R.string.s_sesi_putus_dfc4a, Fmt.int(r.disconnects)) + (r.topFlapping.firstOrNull()?.let { tr(R.string.s_terbanyak_44424, it.name, it.count) } ?: "."))
+            if (r.gapSec > 0) add(tr(R.string.s_data_bolong_karena_router_tidak_4b14f, Fmt.minutes((r.gapSec / 60).toInt().coerceAtLeast(1))))
+            if (r.stoppedEarly) add(tr(R.string.s_dihentikan_sebelum_waktunya_f71e4))
         }
         val stats = listOfNotNull(
-            r.wanRxPeak?.let { Fmt.bpsParts(it).let { (v, u) -> Stat("WAN puncak", v, u) } },
-            r.cpuPeak?.let { Stat("CPU puncak", "$it", "%", Fmt.pctStatus(it)) },
-            Stat("Putus", Fmt.int(r.disconnects), "sesi", if (r.disconnects > 0) Status.warn else Status.ok),
-            r.pppMax?.let { Stat("Client maks", Fmt.int(it), "") },
-            Stat("Sampel", Fmt.int(r.samples), ""),
-            Stat("Celah", if (r.gapSec == 0L) "0" else Fmt.int(r.gapSec / 60), "mnt", if (r.gapSec > 0) Status.warn else Status.ok),
+            r.wanRxPeak?.let { Fmt.bpsParts(it).let { (v, u) -> Stat(tr(R.string.s_wan_puncak_41d22), v, u) } },
+            r.cpuPeak?.let { Stat(tr(R.string.s_cpu_puncak_8bde2), "$it", "%", Fmt.pctStatus(it)) },
+            Stat(tr(R.string.s_putus_9e2db), Fmt.int(r.disconnects), "sesi", if (r.disconnects > 0) Status.warn else Status.ok),
+            r.pppMax?.let { Stat(tr(R.string.s_client_maks_e6ae9), Fmt.int(it), "") },
+            Stat(tr(R.string.s_sampel_3e6b9), Fmt.int(r.samples), ""),
+            Stat(tr(R.string.s_celah_d8c75), if (r.gapSec == 0L) "0" else Fmt.int(r.gapSec / 60), "mnt", if (r.gapSec > 0) Status.warn else Status.ok),
         )
         val top = if (r.topFlapping.isNotEmpty()) r.topFlapping.map { TrafficRow(it.name, "${it.count}×", (it.count * 10).coerceAtMost(100), if (it.count >= 5) Status.warn else Status.normal, "putus") }
         else r.topTraffic.map { TrafficRow(it.name, Fmt.bps(it.downBps), 0, Status.normal, "puncak") }
@@ -217,7 +220,7 @@ object MonitorMetrics {
     const val PPP = "ppp"
     val ALL = listOf(LATENCY, WAN, CPU, PPP)
     val DEFAULT = setOf(WAN, CPU, PPP)
-    fun label(m: String) = when (m) { LATENCY -> "Latensi target"; WAN -> "Trafik WAN"; CPU -> "CPU"; PPP -> "Sesi PPP"; else -> m }
+    fun label(m: String) = when (m) { LATENCY -> tr(R.string.s_latensi_target_4e827); WAN -> tr(R.string.s_trafik_wan_c4c14); CPU -> "CPU"; PPP -> tr(R.string.s_sesi_ppp_0287c); else -> m }
 
     /** "sampai dihentikan" dibatasi 7 hari supaya service tidak hidup selamanya tanpa disadari. */
     const val UNTIL_STOPPED_MIN = 7 * 24 * 60
@@ -311,7 +314,7 @@ class MonitorAlerts(
                 firing[kind] = false; out += Alert(kind, okText, recovered = true)
             }
         }
-        eval("down", !ok, "$routerName tidak terjangkau.", "$routerName terjangkau lagi.")
+        eval("down", !ok, tr(R.string.s_tidak_terjangkau_eb773, routerName), tr(R.string.s_terjangkau_lagi_907cb, routerName))
         if (cpu != null) eval("cpu", cpu >= cpuCrit, "$routerName: CPU $cpu%.", "$routerName: CPU kembali normal ($cpu%).")
         if (pingMs != null) eval("ping", pingMs >= pingCritMs, "$routerName: latensi ${pingMs.toInt()} ms.", "$routerName: latensi normal (${pingMs.toInt()} ms).")
         if (ppp != null) {

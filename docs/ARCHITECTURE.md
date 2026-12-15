@@ -56,7 +56,7 @@ pesan / chip / tombol (AgentAction JSON)
   → konteks: ContextBuilder (router, keadaan, kosakata, asal layar) + EntityMemory + contoh/pelajaran (AgentLearning)
   → AgentLoop
        putaran 1: tool_choice wajib → declare_plan (+ tool baca)          ┐ system = AgentPrompt.toolRounds
-       putaran 2..4: tool baca PARALEL (AgentLoop.runReads; dedup     │ (≈2,5 rb token; model cepat opsional)
+       putaran 2..3: tool baca PARALEL (AgentLoop.runReads; dedup     │ (≈2,5 rb token; model cepat opsional)
                      nama+argumen) → AgentTools → RouterTools/NetTools, │ batas total 25 dtk
                      SecretFilter, AliasVault, ≤2.400 krkt,             │
                      ToolBudget baca 4 / ping 5 / diagnose 6 dtk;       │
@@ -72,6 +72,23 @@ galat: LlmErrors.map → AiErrorCard (+ jawaban dasar IntentRouter/LocalScreens 
 model tanpa tool calling → runLlm lama (Query saja) + saran ganti model
 ```
 Setiap permintaan dicatat `LlmMonitor` → `llm_requests` (asal, kode HTTP, Retry-After, header batas laju).
+
+**Jalur router (revisi 15 Des, ADR-023).** `RouterGateway` memisahkan 3 jalur per router:
+```
+ReadSession   SessionPool (WinboxSession + LaneLock) → baca sekali / polling DataHub
+LiveSubscriber WinboxSubscriber push (EC-SRP5) → LiveTable (interface, ppp active)
+               callbackFlow → conflate → sample(250 ms) → DataHub.kick; berhenti 5 dtk setelah tak ada yang melihat;
+               router MD5 → Polling; galat jaringan → backoff 2→60 dtk
+ToolSession   sesi terminal terpisah: /ping <ip> count=3, :resolve, /tool fetch; tulis HANYA lewat SafeApply
+```
+`SnapshotStore` (memori + Room `tool_cache`) memperbarui ringkasan router tiap 15 dtk selama router aktif (CPU, PPP
+aktif, link down + perannya, WAN, kosakata) dan disisipkan ke konteks agent; `get_system_status` memakainya bila < 5 dtk.
+Mengetik ≥ 3 huruf memicu penyegaran snapshot (400 ms, tanpa LLM). Tool dimulai begitu panggilannya lengkap di
+stream (`ToolProtocol.Acc.ready`), maks 3 putaran.
+
+**Bahasa (T6, ADR-026).** `L10n` memilih `Resources` sesuai "Ikuti sistem / ID / EN"; `tr(R.string.x)` di seluruh UI,
+laporan, dan notifikasi; `MainActivity` membungkus UI dengan `key(lang)`. Bahasa jawaban AI ditentukan di konteks
+dinamis (`LangDetect.contextLine` → `Answer language:`), bukan di system prompt yang di-cache.
 
 **Tulis (Bagian 6/10).** Formulir/skrip → `CrudPlanner`/`ScriptAnalyzer` (validasi + perintah dibangun app) →
 pratinjau → biometrik/PIN → `SafeApply`: baca jam router → pasang scheduler `sw-rb-<id>` berisi pembatalan →

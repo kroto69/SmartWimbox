@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.report
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import android.content.ClipData
 import android.content.Context
 import android.content.Intent
@@ -81,10 +84,10 @@ fun ReportExportSheet(vm: AppViewModel, ex: ExportRequest, onClose: () -> Unit) 
         if (uri == null) { busy = null; return }   // dibatalkan di pemilih file
         scope.launch {
             val ok = withContext(Dispatchers.IO) {
-                runCatching { ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(p.bytes) } ?: error("tidak bisa menulis") }.isSuccess
+                runCatching { ctx.contentResolver.openOutputStream(uri, "wt")?.use { it.write(p.bytes) } ?: error(tr(R.string.s_tidak_bisa_menulis_abd6b)) }.isSuccess
             }
             busy = null; pending = null
-            if (ok) { vm.toast.value = Toast("Tersimpan: ${p.name}"); onClose() } else error = "Gagal menulis file. Pilih lokasi lain."
+            if (ok) { vm.toast.value = Toast(tr(R.string.s_tersimpan_a8119, p.name)); onClose() } else error = tr(R.string.s_gagal_menulis_file_pilih_lokasi_eb133)
         }
     }
 
@@ -104,7 +107,7 @@ fun ReportExportSheet(vm: AppViewModel, ex: ExportRequest, onClose: () -> Unit) 
         if (withAi) doc = try {
             vm.g.reports.withAiSummary(doc)
         } catch (e: Exception) {
-            vm.toast.value = Toast("Ringkasan AI gagal; laporan dibuat tanpa bagian itu.", ok = false)
+            vm.toast.value = Toast(tr(R.string.s_ringkasan_ai_gagal_laporan_dibuat_d90c7), ok = false)
             doc
         }
         val name = ReportText.fileName(doc.router, doc.kind, doc.generatedAt, doc.zoneId, format)
@@ -124,7 +127,7 @@ fun ReportExportSheet(vm: AppViewModel, ex: ExportRequest, onClose: () -> Unit) 
             val p = try { produce(format) } catch (e: ReportService.NoData) {
                 error = e.message; busy = null; return@launch
             } catch (e: Exception) {
-                error = "Laporan gagal dibuat: ${e.message ?: e.javaClass.simpleName}"; busy = null; return@launch
+                error = tr(R.string.s_laporan_gagal_dibuat_c6546, e.message ?: e.javaClass.simpleName); busy = null; return@launch
             }
             if (!ex.share) {
                 pending = p
@@ -144,34 +147,34 @@ fun ReportExportSheet(vm: AppViewModel, ex: ExportRequest, onClose: () -> Unit) 
                     clipData = ClipData.newRawUri(p.name, uri)
                     addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
                 }
-                shareLauncher.launch(Intent.createChooser(send, "Bagikan laporan"))
+                shareLauncher.launch(Intent.createChooser(send, tr(R.string.s_bagikan_laporan_18397)))
             }
         }
     }
 
     androidx.compose.runtime.LaunchedEffect(ex.id) { ex.format?.let { run(it) } }
 
-    SwSheet(if (ex.share) "Bagikan laporan" else "Unduh laporan", { if (busy == null) onClose() }) {
+    SwSheet(if (ex.share) tr(R.string.s_bagikan_laporan_18397) else tr(R.string.s_unduh_laporan_c8e6b), { if (busy == null) onClose() }) {
         Text(ex.req.kind.label, style = SwType.title, color = c.ink, modifier = Modifier.padding(top = 4.dp))
         Text(
-            "Isi laporan disusun dari data router yang tersimpan di HP, bukan dari AI. Bisa dibuat tanpa API key dan saat offline. Password, secret PPPoE, dan API key disaring.",
+            tr(R.string.s_isi_laporan_disusun_dari_data_0c00c),
             style = SwType.small, color = c.ink2, modifier = Modifier.padding(top = 4.dp, bottom = 12.dp),
         )
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             SwButton(
-                (if (ex.share) "Bagikan PDF" else "Unduh PDF") + " · untuk dibaca dan dikirim", { run(ReportFormat.pdf) },
+                (if (ex.share) tr(R.string.s_bagikan_pdf_60b6a) else tr(R.string.s_unduh_pdf_063fd)) + tr(R.string.s_untuk_dibaca_dan_dikirim_dd8d3), { run(ReportFormat.pdf) },
                 Modifier.fillMaxWidth(), kind = BtnKind.Primary, enabled = busy == null, loading = busy == ReportFormat.pdf,
             )
             SwButton(
-                (if (ex.share) "Bagikan CSV" else "Unduh CSV") + " · data mentah untuk Excel", { run(ReportFormat.csv) },
+                (if (ex.share) tr(R.string.s_bagikan_csv_91a33) else tr(R.string.s_unduh_csv_38c93)) + tr(R.string.s_data_mentah_untuk_excel_acf8e), { run(ReportFormat.csv) },
                 Modifier.fillMaxWidth(), enabled = busy == null, loading = busy == ReportFormat.csv,
             )
         }
         SwToggle(
-            "Tambahkan Ringkasan AI", withAi, { withAi = it }, enabled = model.configured && busy == null,
-            detail = if (model.configured) "Hanya untuk PDF. Isi laporan yang sudah disaring dikirim ke model yang kamu atur; hasilnya diberi label \"Ringkasan AI\"."
-            else "Atur model AI dulu di tab Router. Laporan tetap bisa dibuat tanpa model.",
+            tr(R.string.s_tambahkan_ringkasan_ai_2d4ad), withAi, { withAi = it }, enabled = model.configured && busy == null,
+            detail = if (model.configured) tr(R.string.s_hanya_untuk_pdf_isi_laporan_19bf1)
+            else tr(R.string.s_atur_model_ai_dulu_di_504fe),
         )
-        error?.let { ResultBox(Status.crit, "Belum bisa dibuat", it, Modifier.padding(vertical = 8.dp)) }
+        error?.let { ResultBox(Status.crit, tr(R.string.s_belum_bisa_dibuat_18271), it, Modifier.padding(vertical = 8.dp)) }
     }
 }

@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.components
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
@@ -299,7 +302,7 @@ fun CmdChip(text: String, onClick: () -> Unit, modifier: Modifier = Modifier, en
     val c = Sw.c
     Box(
         modifier.heightIn(min = 48.dp).then(
-            if (onLongClick != null) Modifier.combinedClickable(enabled = enabled, role = Role.Button, onClick = onClick, onLongClick = onLongClick, onLongClickLabel = "Sembunyikan")
+            if (onLongClick != null) Modifier.combinedClickable(enabled = enabled, role = Role.Button, onClick = onClick, onLongClick = onLongClick, onLongClickLabel = tr(R.string.s_sembunyikan_3876f))
             else Modifier.clickable(enabled = enabled, role = Role.Button, onClick = onClick),
         ),
         contentAlignment = Alignment.Center,

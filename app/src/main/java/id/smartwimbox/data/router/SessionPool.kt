@@ -1,5 +1,8 @@
 package id.smartwimbox.data.router
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import android.net.TrafficStats
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -38,16 +41,16 @@ class RouterError(val kind: Kind, message: String, val phase: Phase? = null) : E
     val userText: String
         get() = when (kind) {
             Kind.Timeout -> when (phase) {
-                Phase.Tcp -> "Router tidak menjawab dalam ${Timeouts.TCP_MS / 1000} dtk. Cek: HP satu jaringan atau VPN dengan router, /ip service winbox aktif, firewall tidak memblokir port winbox."
-                Phase.Login -> "Login tidak selesai dalam ${Timeouts.LOGIN_MS / 1000} dtk. Router v6 lama butuh beberapa detik; coba lagi. Bila tetap gagal, cek /ip service winbox dan grup user."
-                Phase.Read -> "Router tersambung tapi tidak mengirim data tepat waktu. Coba lagi; bila berulang, CPU router mungkin penuh."
-                null -> "Router tidak menjawab tepat waktu. Coba lagi."
+                Phase.Tcp -> tr(R.string.s_router_tidak_menjawab_dalam_dtk_b8e49, Timeouts.TCP_MS / 1000)
+                Phase.Login -> tr(R.string.s_login_tidak_selesai_dalam_dtk_0ab8a, Timeouts.LOGIN_MS / 1000)
+                Phase.Read -> tr(R.string.s_router_tersambung_tapi_tidak_mengirim_7ea83)
+                null -> tr(R.string.s_router_tidak_menjawab_tepat_waktu_c51fb)
             }
-            Kind.Auth -> "Username atau password ditolak router, atau user tidak punya akses winbox."
-            Kind.Unreachable -> "Router tidak terjangkau dari HP ini. Cek jaringan atau VPN, lalu coba lagi."
-            Kind.NoCredentials -> "Router belum diatur. Tambahkan di tab Router."
-            Kind.Protocol -> "Router menjawab dengan format tak terduga: ${message ?: ""}".trim()
-            Kind.Closed -> "Sesi ditutup karena pengaturan router berubah. Coba lagi."
+            Kind.Auth -> tr(R.string.s_username_atau_password_ditolak_router_72c0b)
+            Kind.Unreachable -> tr(R.string.s_router_tidak_terjangkau_dari_hp_1d565)
+            Kind.NoCredentials -> tr(R.string.s_router_belum_diatur_tambahkan_di_6bce3)
+            Kind.Protocol -> tr(R.string.s_router_menjawab_dengan_format_tak_51176, message ?: "").trim()
+            Kind.Closed -> tr(R.string.s_sesi_ditutup_karena_pengaturan_router_507a9)
         }
 
     companion object {

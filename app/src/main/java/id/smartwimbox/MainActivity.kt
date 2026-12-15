@@ -1,5 +1,8 @@
 package id.smartwimbox
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -50,7 +53,9 @@ class MainActivity : ComponentActivity() {
         setContent {
             val prefs by vm.prefs.collectAsStateWithLifecycle()
             val dark = when (prefs.theme) { "dark" -> true; "light" -> false; else -> isSystemInDarkTheme() }
-            SmartWimboxTheme(dark = dark, accent = prefs.accent) { AppShell(vm) }
+            // T6: ganti bahasa → seluruh layar disusun ulang dengan teks baru, tanpa restart.
+            val lang by id.smartwimbox.i18n.L10n.lang.collectAsStateWithLifecycle()
+            androidx.compose.runtime.key(lang) { SmartWimboxTheme(dark = dark, accent = prefs.accent) { AppShell(vm) } }
         }
     }
 
@@ -73,7 +78,7 @@ class MainActivity : ComponentActivity() {
 
     private fun handleIntent(i: Intent?) {
         i ?: return
-        i.getStringExtra(EXTRA_REPORT)?.let { vm.local("Laporan pantauan", LocalScreens.report(it)); return }
+        i.getStringExtra(EXTRA_REPORT)?.let { vm.local(tr(R.string.s_laporan_pantauan_9364a), LocalScreens.report(it)); return }
         when (i.getStringExtra(EXTRA_TAB)) {
             "pantau" -> vm.tab.value = Tab.Pantau
             "tanya" -> vm.tab.value = Tab.Tanya

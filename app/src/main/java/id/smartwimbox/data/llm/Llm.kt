@@ -1,5 +1,8 @@
 package id.smartwimbox.data.llm
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.data.prefs.LlmProtocol
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
@@ -56,17 +59,17 @@ class LlmError(
 
     val userText: String
         get() = when (kind) {
-            Kind.Auth -> "API key ditolak (401)."
-            Kind.BadRequest -> "Model menolak permintaan (400)" + providerMessage.takeIf { it.isNotBlank() }?.let { ": ${it.take(120)}" }.orEmpty() + "."
-            Kind.Billing -> "Saldo/kuota akun AI habis atau akses ditolak${code?.let { " ($it)" } ?: ""}."
-            Kind.RateLimit -> "Batas laju model tercapai (429)" + (retryAfterSec?.let { ", coba lagi dalam $it dtk" } ?: "") + "."
-            Kind.TooLarge -> "Permintaan terlalu besar untuk batas token per menit akun ini${code?.let { " ($it)" } ?: ""}."
-            Kind.ModelNotFound -> "Model tidak ditemukan untuk key ini (404)."
-            Kind.NoTools -> "Model ini tidak mendukung tool calling."
-            Kind.Network -> "Tidak bisa menghubungi model."
-            Kind.Config -> "Model AI belum diatur."
-            Kind.Timeout -> "Model tidak membalas tepat waktu."
-            Kind.Server -> "Server model sedang bermasalah${code?.let { " ($it)" } ?: ""}."
+            Kind.Auth -> tr(R.string.s_api_key_ditolak_401_de7f0)
+            Kind.BadRequest -> tr(R.string.s_model_menolak_permintaan_400_6007e) + providerMessage.takeIf { it.isNotBlank() }?.let { ": ${it.take(120)}" }.orEmpty() + "."
+            Kind.Billing -> tr(R.string.s_saldo_kuota_akun_ai_habis_f393d, code?.let { " ($it)" } ?: "")
+            Kind.RateLimit -> tr(R.string.s_batas_laju_model_tercapai_429_a02b6) + (retryAfterSec?.let { tr(R.string.s_coba_lagi_dalam_dtk_a0efd, it) } ?: "") + "."
+            Kind.TooLarge -> tr(R.string.s_permintaan_terlalu_besar_untuk_batas_d367c, code?.let { " ($it)" } ?: "")
+            Kind.ModelNotFound -> tr(R.string.s_model_tidak_ditemukan_untuk_key_6a34b)
+            Kind.NoTools -> tr(R.string.s_model_ini_tidak_mendukung_tool_cc56a)
+            Kind.Network -> tr(R.string.s_tidak_bisa_menghubungi_model_cf950)
+            Kind.Config -> tr(R.string.s_model_ai_belum_diatur_ab20d)
+            Kind.Timeout -> tr(R.string.s_model_tidak_membalas_tepat_waktu_43b9c)
+            Kind.Server -> tr(R.string.s_server_model_sedang_bermasalah_ee1cb, code?.let { " ($it)" } ?: "")
         }
 
     companion object {
@@ -178,8 +181,8 @@ object Providers {
         Provider("gemini", "Gemini", "https://generativelanguage.googleapis.com/v1beta/openai", LlmProtocol.OPENAI),
         Provider("openrouter", "OpenRouter", "https://openrouter.ai/api/v1", LlmProtocol.OPENAI),
         Provider("groq", "Groq", "https://api.groq.com/openai/v1", LlmProtocol.OPENAI),
-        Provider("ollama", "Ollama lokal", "http://192.168.1.10:11434/v1", LlmProtocol.OPENAI, needsKey = false),
-        Provider("other", "Lainnya", "", LlmProtocol.OPENAI),
+        Provider("ollama", tr(R.string.s_ollama_lokal_b59f4), "http://192.168.1.10:11434/v1", LlmProtocol.OPENAI, needsKey = false),
+        Provider("other", tr(R.string.s_lainnya_844f8), "", LlmProtocol.OPENAI),
     )
     fun byId(id: String) = all.firstOrNull { it.id == id }
 }
@@ -198,8 +201,8 @@ object EndpointPolicy {
     /** Null bila valid; selain itu pesan galat inline. */
     fun validate(endpoint: String): String? {
         val e = endpoint.trim()
-        if (e.isEmpty()) return "Endpoint wajib diisi."
-        val url = e.toHttpUrlOrNull() ?: return "Bukan URL yang valid. Contoh: https://api.openai.com/v1"
+        if (e.isEmpty()) return tr(R.string.s_endpoint_wajib_diisi_b1811)
+        val url = e.toHttpUrlOrNull() ?: return tr(R.string.s_bukan_url_yang_valid_contoh_bf0ab)
         if (url.scheme == "http" && !isPrivateHost(url.host)) return "http:// hanya untuk jaringan privat (localhost, 10.x, 192.168.x, 172.16–31.x). Pakai https:// untuk internet."
         return null
     }
@@ -209,7 +212,7 @@ object EndpointPolicy {
         val u = chain.request().url
         if (u.scheme == "http" && !isPrivateHost(u.host)) throw IOException("http ke host publik ditolak")
         val allowed = allowedHost()
-        if (allowed != null && !u.host.equals(allowed, true)) throw IOException("host tidak diizinkan")
+        if (allowed != null && !u.host.equals(allowed, true)) throw IOException(tr(R.string.s_host_tidak_diizinkan_d0a28))
         chain.proceed(chain.request())
     }
 }
@@ -282,7 +285,7 @@ abstract class BaseClient(
 
     override fun turn(r: TurnRequest): Flow<TurnEvent> = callbackFlow {
         val used = r.modelOverride.ifBlank { model }
-        if (used.isBlank()) throw LlmError(LlmError.Kind.Config, null, "model kosong")
+        if (used.isBlank()) throw LlmError(LlmError.Kind.Config, null, tr(R.string.s_model_kosong_95e39))
         val origin = coroutineContext[LlmOrigin]
         val t0 = System.nanoTime()
         fun ms() = (System.nanoTime() - t0) / 1_000_000
@@ -306,21 +309,23 @@ abstract class BaseClient(
             val acc = accumulator()
             try {
                 for (ev in Sse.events(lines)) {
-                    val d = acc.first(ev) ?: continue
-                    if (d.isEmpty()) continue
+                    val d = acc.feed(ev)
+                    // ADR-024: panggilan tool yang sudah lengkap dikirim sekarang, tidak menunggu akhir stream.
+                    acc.ready().forEach { send(TurnEvent.Call(it)) }
+                    if (d.isNullOrEmpty()) continue
                     if (ttft == null) ttft = ms()
                     send(TurnEvent.Text(d))
                 }
             } catch (e: IOException) {
-                val err = LlmError(LlmError.Kind.Network, null, e.message ?: "stream putus")
+                val err = LlmError(LlmError.Kind.Network, null, e.message ?: tr(R.string.s_stream_putus_d1228))
                 log(origin, rs.code, err, ms(), promptChars, r.tools.size, used); throw err
             } catch (e: LlmError) {
                 log(origin, rs.code, e, ms(), promptChars, r.tools.size, used); throw e
             }
-            val (calls, stopReason) = acc.second()
+            val (calls, stopReason) = acc.rest()
             calls.forEach { send(TurnEvent.Call(it)) }
             log(origin, rs.code, null, ms(), promptChars, r.tools.size, used)
-            send(TurnEvent.Done(ttft, ms(), stopReason))
+            send(TurnEvent.Done(ttft, ms(), stopReason, acc.usage.input, acc.usage.output, acc.usage.cacheRead))
         }
         stop?.dispose()
         close()
@@ -328,13 +333,13 @@ abstract class BaseClient(
     }.flowOn(Dispatchers.IO)
 
     /** (feed, selesai→(calls, stop)) untuk protokol ini. */
-    protected abstract fun accumulator(): Pair<(String) -> String?, () -> Pair<List<ToolCall>, String?>>
+    protected abstract fun accumulator(): ToolProtocol.Acc
 
     /** Label untuk SW_PERF: protokol + nama model (bukan host, bukan key). */
     protected abstract val perfLabel: String
 
     override fun stream(system: String, messages: List<LlmMessage>, maxTokens: Int, context: String): Flow<LlmEvent> = callbackFlow {
-        if (model.isBlank()) throw LlmError(LlmError.Kind.Config, null, "model kosong")
+        if (model.isBlank()) throw LlmError(LlmError.Kind.Config, null, tr(R.string.s_model_kosong_95e39))
         val t0 = System.nanoTime()
         fun ms() = (System.nanoTime() - t0) / 1_000_000.0
         val promptChars = system.length + context.length + messages.sumOf { it.content.length }
@@ -371,7 +376,7 @@ abstract class BaseClient(
                     send(LlmEvent.Delta(d))
                 }
             } catch (e: IOException) {
-                throw LlmError(LlmError.Kind.Network, null, e.message ?: "stream putus")
+                throw LlmError(LlmError.Kind.Network, null, e.message ?: tr(R.string.s_stream_putus_d1228))
             }
             val total = ms()
             log(origin, r.code, null, total.toLong(), promptChars, 0)
@@ -403,10 +408,7 @@ class OpenAiCompatClient(http: OkHttpClient, endpoint: String, apiKey: String?, 
         .header("Accept-Encoding", "identity")
         .post(ToolProtocol.openAiBody(r.modelOverride.ifBlank { model }, r).toString().toRequestBody(JSON_MT)).build()
 
-    override fun accumulator(): Pair<(String) -> String?, () -> Pair<List<ToolCall>, String?>> {
-        val acc = ToolProtocol.OpenAiAcc(json)
-        return Pair({ d: String -> acc.feed(d) }, { acc.calls() to acc.finish })
-    }
+    override fun accumulator(): ToolProtocol.Acc = ToolProtocol.OpenAiAcc(json)
     override fun request(system: String, messages: List<LlmMessage>, maxTokens: Int, context: String): Request {
         val body = buildJsonObject {
             put("model", model)
@@ -449,10 +451,7 @@ class AnthropicClient(http: OkHttpClient, endpoint: String, apiKey: String?, mod
         .header("Accept-Encoding", "identity")
         .post(ToolProtocol.anthropicBody(r.modelOverride.ifBlank { model }, r).toString().toRequestBody(JSON_MT)).build()
 
-    override fun accumulator(): Pair<(String) -> String?, () -> Pair<List<ToolCall>, String?>> {
-        val acc = ToolProtocol.AnthropicAcc(json)
-        return Pair({ d: String -> acc.feed(d) }, { acc.calls() to acc.stop })
-    }
+    override fun accumulator(): ToolProtocol.Acc = ToolProtocol.AnthropicAcc(json)
 
     override fun request(system: String, messages: List<LlmMessage>, maxTokens: Int, context: String): Request {
         val body = buildJsonObject {

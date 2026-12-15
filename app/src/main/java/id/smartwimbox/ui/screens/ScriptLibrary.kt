@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.screens
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,15 +46,15 @@ fun ScriptLibrary(vm: AppViewModel, r: RouterEntity) {
     var exporting by remember { mutableStateOf<ScriptEntity?>(null) }
     val saver = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.CreateDocument("text/plain")) { uri ->
         val s = exporting ?: return@rememberLauncherForActivityResult
-        if (uri != null) vm.showToast(if (ScriptExport.write(ctx, uri, ScriptExport.rsc(s, routers.firstOrNull { it.id == s.routerId }?.name ?: "?"))) "Script diekspor." else "Gagal menyimpan file.")
+        if (uri != null) vm.showToast(if (ScriptExport.write(ctx, uri, ScriptExport.rsc(s, routers.firstOrNull { it.id == s.routerId }?.name ?: "?"))) tr(R.string.s_script_diekspor_42d3b) else tr(R.string.s_gagal_menyimpan_file_51cd6))
         exporting = null
     }
-    Module("Pustaka script", heading = "Mode Script") {
+    Module(tr(R.string.s_pustaka_script_a79bf), heading = tr(R.string.s_mode_script_cf1e0)) {
         Text(
-            "Minta di Tanya, mis. \"buatkan firewall anti brute force winbox\". AI hanya mengusulkan; app memeriksa, kamu yang menyetujui.",
+            tr(R.string.s_minta_di_tanya_mis_buatkan_56ffe),
             style = SwType.small, color = c.ink2, modifier = Modifier.padding(vertical = 4.dp),
         )
-        if (all.isEmpty()) Text("Belum ada script.", style = SwType.small, color = c.ink3)
+        if (all.isEmpty()) Text(tr(R.string.s_belum_ada_script_4295e), style = SwType.small, color = c.ink3)
         all.take(20).forEachIndexed { i, s ->
             if (i > 0) HRule()
             Column(Modifier.fillMaxWidth().padding(vertical = 6.dp)) {
@@ -60,12 +63,12 @@ fun ScriptLibrary(vm: AppViewModel, r: RouterEntity) {
                     Risk.entries.firstOrNull { it.label == s.risk }?.let { Tape(it.label, status = it.status()) }
                 }
                 if (s.purpose.isNotBlank()) Text(s.purpose, style = SwType.small, color = c.ink2)
-                val rn = routers.firstOrNull { it.id == s.routerId }?.name ?: "router lain"
+                val rn = routers.firstOrNull { it.id == s.routerId }?.name ?: tr(R.string.s_router_lain_84e8c)
                 Text("$rn · ${Fmt.dayHm(s.createdAt)} · ${statusText(s)}", style = SwType.monoSmall, color = c.ink3)
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                    SwButton("Pratinjau di ${r.name}", { vm.openScript(s.title, s.purpose, s.script, reuseId = s.id.takeIf { s.status == "draft" }) }, small = true)
+                    SwButton(tr(R.string.s_pratinjau_di_c5635, r.name), { vm.openScript(s.title, s.purpose, s.script, reuseId = s.id.takeIf { s.status == "draft" }) }, small = true)
                     SwButton(".rsc", { exporting = s; saver.launch(ScriptExport.fileName(rn, s.title)) }, small = true)
-                    if (s.status == "draft") SwButton("Hapus", { vm.deleteScript(s.id) }, small = true)
+                    if (s.status == "draft") SwButton(tr(R.string.s_hapus_9d053), { vm.deleteScript(s.id) }, small = true)
                 }
             }
         }
@@ -74,4 +77,4 @@ fun ScriptLibrary(vm: AppViewModel, r: RouterEntity) {
 
 private fun statusText(s: ScriptEntity) = when (s.status) {
     "draft" -> "draf"; "applied" -> "dijalankan" + (s.lastResult.takeIf { it.isNotBlank() }?.let { " ($it)" } ?: ""); "undone" -> "diurungkan"; "failed" -> "gagal"; else -> s.status
-} + (s.backupName?.let { " · backup $it" } ?: "")
+} + (s.backupName?.let { tr(R.string.s_backup_7ec0e, it) } ?: "")

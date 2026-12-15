@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.tools
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.AppGraph
 import id.smartwimbox.data.db.RouterEntity
 import id.smartwimbox.data.router.RouterError
@@ -28,7 +31,7 @@ import java.time.format.DateTimeFormatter
  */
 class LiveTools(private val g: AppGraph, private val active: suspend () -> RouterEntity?) {
     private fun src(menu: String, at: Long = System.currentTimeMillis()) = "$menu · ${Fmt.hm(at)}"
-    private val dayFmt = DateTimeFormatter.ofPattern("d MMM", Fmt.ID)
+    private val dayFmt get() = DateTimeFormatter.ofPattern("d MMM", Fmt.ID)
 
     companion object {
         const val CPU_WARN = 70
@@ -43,7 +46,7 @@ class LiveTools(private val g: AppGraph, private val active: suspend () -> Route
     // ---------------- system_info ----------------
 
     suspend fun systemInfo(): SystemCardInfo {
-        val r = active() ?: return SystemCardInfo(error = "Belum ada router.")
+        val r = active() ?: return SystemCardInfo(error = tr(R.string.s_belum_ada_router_acb9f))
         return try {
             coroutineScope {
                 // Bagian 2: nilai poller DataHub dipakai bila masih segar, jadi Query tidak menambah panggilan router.
@@ -70,12 +73,12 @@ class LiveTools(private val g: AppGraph, private val active: suspend () -> Route
                     }
                     sys.uptimeSec?.let { u ->
                         val since = Instant.ofEpochMilli(now - u * 1000).atZone(ZoneId.systemDefault())
-                        add(SysCell("uptime", "Uptime", Fmt.uptime(u), "", "sejak ${dayFmt.format(since)}"))
+                        add(SysCell("uptime", tr(R.string.s_uptime_6aafa), Fmt.uptime(u), "", "sejak ${dayFmt.format(since)}"))
                     }
                     // Suhu hanya bila board melaporkan; disk masih UNMAPPED, jadi sel disembunyikan (bukan "–").
                     temp?.let { t -> add(SysCell("temp", "Suhu", "$t", "°C", health.firstOrNull { it.name?.contains("temperature", true) == true }?.name.orEmpty(), -1, tempStatus(t))) }
                 }
-                SystemCardInfo(cells, sys.board ?: r.lastBoard.orEmpty(), sys.version?.let { "RouterOS $it" } ?: "", r.host, src("/system resource", now))
+                SystemCardInfo(cells, sys.board ?: r.lastBoard.orEmpty(), sys.version?.let { tr(R.string.s_routeros_95243, it) } ?: "", r.host, src("/system resource", now))
             }
         } catch (e: RouterError) {
             SystemCardInfo(board = r.lastBoard.orEmpty(), host = r.host, error = e.userText)
@@ -85,7 +88,7 @@ class LiveTools(private val g: AppGraph, private val active: suspend () -> Route
     // ---------------- network_summary ----------------
 
     suspend fun network(): NetworkInfo {
-        val r = active() ?: return NetworkInfo(error = "Belum ada router.")
+        val r = active() ?: return NetworkInfo(error = tr(R.string.s_belum_ada_router_acb9f))
         return try {
             // Snapshot interface yang SAMA dengan kartu trafik (cache 3 dtk): jumlah sesi PPP dari interface dinamis
             // <pppoe-…>, jadi tidak ada pembacaan /ppp active di sini.
@@ -99,14 +102,14 @@ class LiveTools(private val g: AppGraph, private val active: suspend () -> Route
             val tx = ring?.tx?.lastOrNull()?.toLong() ?: wan?.txBps
             val ping = g.pingLive.latestAvg(r.id)
             val pingCell = when {
-                g.pingLive.mode(r.id) == "hp" -> NetCell("ping", "Ping", ping?.let { fmtMs(it) } ?: "–", if (ping != null) "ms" else "", "dari HP, bukan router", Status.normal)
-                ping != null -> NetCell("ping", "Ping", fmtMs(ping), "ms", "dari kartu Ping", id.smartwimbox.domain.live.PingRules.verdict(ping, 0).status)
-                else -> NetCell("ping", "Ping", "–", "", if (g.pingLive.hasCycle(r.id)) "tidak ada balasan" else "Ping belum tersedia", Status.off)
+                g.pingLive.mode(r.id) == "hp" -> NetCell("ping", tr(R.string.s_ping_6b68e), ping?.let { fmtMs(it) } ?: "–", if (ping != null) "ms" else "", tr(R.string.s_dari_hp_bukan_router_24958), Status.normal)
+                ping != null -> NetCell("ping", tr(R.string.s_ping_6b68e), fmtMs(ping), "ms", tr(R.string.s_dari_kartu_ping_0af44), id.smartwimbox.domain.live.PingRules.verdict(ping, 0).status)
+                else -> NetCell("ping", tr(R.string.s_ping_6b68e), "–", "", if (g.pingLive.hasCycle(r.id)) tr(R.string.s_tidak_ada_balasan_7fe25) else tr(R.string.s_ping_belum_tersedia_0c21c), Status.off)
             }
             val cells = listOf(
-                NetCell("clients", "Client", Fmt.int(snap.sessions.size), "", "PPP online"),
+                NetCell("clients", tr(R.string.s_client_1bdd7), Fmt.int(snap.sessions.size), "", tr(R.string.s_ppp_online_642a5)),
                 NetCell(
-                    "wan", "WAN ↓",
+                    "wan", tr(R.string.s_wan_cd2b0),
                     rx?.let { Fmt.bpsParts(it).first } ?: "–", rx?.let { Fmt.bpsParts(it).second } ?: "",
                     "↑ ${tx?.let { Fmt.bps(it) } ?: "–"}" + (wanName?.let { " · $it" } ?: ""),
                     if (wan?.info?.running == false) Status.crit else Status.normal,
@@ -137,7 +140,7 @@ class LiveTools(private val g: AppGraph, private val active: suspend () -> Route
     // ---------------- traffic_live ----------------
 
     suspend fun traffic(): TrafficLiveInfo {
-        val r = active() ?: return TrafficLiveInfo(error = "Belum ada router.")
+        val r = active() ?: return TrafficLiveInfo(error = tr(R.string.s_belum_ada_router_acb9f))
         return try {
             // Satu pembacaan tabel interface (counter semua interface sekaligus) tiap ~3 dtk; bukan daftar PPP.
             val snap = hubSnap(r.id) ?: g.repo.ifaceSnapshot(r.id, 2_500).also { feedTraffic(r.id, it) }
@@ -150,7 +153,7 @@ class LiveTools(private val g: AppGraph, private val active: suspend () -> Route
     // ---------------- ping_live ----------------
 
     suspend fun ping(force: Boolean = false): PingLiveInfo {
-        val r = active() ?: return PingLiveInfo(error = "Belum ada router.")
+        val r = active() ?: return PingLiveInfo(error = tr(R.string.s_belum_ada_router_acb9f))
         return g.pingLive.tick(r.id, force)
     }
 
@@ -161,7 +164,7 @@ class LiveTools(private val g: AppGraph, private val active: suspend () -> Route
      * disegarkan di latar (stale-while-revalidate, 45 dtk).
      */
     suspend fun searchClients(query: String, onlineOnly: Boolean, limit: Int, prefix: Boolean = false, withDetail: suspend (String) -> ClientInfo): ClientSearchResult {
-        val r = active() ?: return ClientSearchResult(error = "Belum ada router.")
+        val r = active() ?: return ClientSearchResult(error = tr(R.string.s_belum_ada_router_acb9f))
         val q = query.trim()
         return try {
             val secrets = g.repo.cachedSecrets(r.id)?.also {
@@ -181,29 +184,29 @@ class LiveTools(private val g: AppGraph, private val active: suspend () -> Route
             val t0 = System.nanoTime()
             val res = ClientSearch.search(q, entries, onlineOnly, limit.coerceIn(1, 20), prefix)
             id.smartwimbox.data.router.RouterPerf.record("search_clients", (System.nanoTime() - t0) / 1e6, entries.size)
-            val src = src("/ppp secret · cache") + " · ${Fmt.int(entries.size)} akun"
+            val src = src("/ppp secret · cache") + tr(R.string.s_akun_f214d, Fmt.int(entries.size))
             when {
                 res.total == 0 -> ClientSearchResult(
-                    "Cari \"$q\"", emptyList(), 0, src, q,
-                    note = "Tidak ada akun yang mengandung \"$q\" di nama atau komentar (${Fmt.int(entries.size)} akun diperiksa).",
+                    tr(R.string.s_cari_0c465, q), emptyList(), 0, src, q,
+                    note = tr(R.string.s_tidak_ada_akun_yang_mengandung_acffe, q, Fmt.int(entries.size)),
                 )
                 res.total == 1 && !res.didYouMean -> ClientSearchResult(
-                    "Cari \"$q\"", res.rows, 1, src, q,
-                    note = "Satu-satunya yang cocok: ${res.rows[0].name}",
+                    tr(R.string.s_cari_0c465, q), res.rows, 1, src, q,
+                    note = tr(R.string.s_satu_satunya_yang_cocok_a00ea, res.rows[0].name),
                     detail = withDetail(res.rows[0].name),
                 )
                 else -> ClientSearchResult(
-                    if (res.didYouMean) "Mungkin maksud kamu" else "Cari \"$q\"", res.rows, res.total, src, q,
+                    if (res.didYouMean) tr(R.string.s_mungkin_maksud_kamu_fefde) else tr(R.string.s_cari_0c465, q), res.rows, res.total, src, q,
                     note = when {
-                        res.didYouMean -> "Tidak ada yang mengandung \"$q\"; ini yang mirip."
-                        res.words.all { it.length <= 2 } -> "Kata terlalu pendek; ketik minimal 3 huruf untuk hasil lebih tepat."
+                        res.didYouMean -> tr(R.string.s_tidak_ada_yang_mengandung_ini_55be3, q)
+                        res.words.all { it.length <= 2 } -> tr(R.string.s_kata_terlalu_pendek_ketik_minimal_7a4ba)
                         else -> ""
                     },
                     didYouMean = res.didYouMean,
                 )
             }
         } catch (e: RouterError) {
-            ClientSearchResult("Cari \"$q\"", query = q, error = e.userText)
+            ClientSearchResult(tr(R.string.s_cari_0c465, q), query = q, error = e.userText)
         }
     }
 }

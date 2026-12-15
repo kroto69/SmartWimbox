@@ -112,3 +112,22 @@ waktu dari logcat `SW_PERF` (`llm_request`, `tool:*`, `ui_emit`) dan jejak panel
 Rekaman sebelum/sesudah: `adb shell screenrecord` (tanpa nama pelanggan asli).
 Batas yang bisa dihitung dari kode: tool paralel → waktu putaran ≈ tool terlambat (maks 4–6 dtk, ping detached
 maks 5 dtk lalu menyusul), bukan jumlahnya.
+
+# Revisi 15 Des (T4, ADR-025): anggaran waktu, BELUM DIUKUR
+Semua tahap kini dicatat ke logcat `SW_PERF` (ms sejak ketukan kirim) dan ke jejak panel (`intentMs`, `firstCardMs`,
+token, cache hit; tampil saat "Lihat proses" dibuka). Butuh HP + build release + router + API key.
+
+| Tahap | Kunci SW_PERF | Target | Hasil |
+|---|---|---|---|
+| Kirim → gelembung + panel | `agent_panel` | < 100 ms | belum diukur |
+| ① Maksud tampil | `agent_intent` | < 1,5 dtk | belum diukur |
+| Kartu pertama | `agent_first_card` | < 3 dtk | belum diukur |
+| Jawaban lengkap | `agent_done` | < 6 dtk | belum diukur |
+| Aksi kartu (Ping ulang, Tes lagi) | `tool:*` | < 1 dtk (di luar ping itu sendiri) | belum diukur |
+| Pindah tab | – (dari cache DataHub) | instan | belum diukur |
+| Data live setelah router berubah | push `sample(250)` | ≤ 1 dtk | belum diukur |
+| Janky frame | gfxinfo | < 3% | belum diukur |
+
+Yang sudah dilakukan untuk jank: `app/compose-stability.conf` (model UI + List/Map stabil), Baseline Profile
+tulisan tangan (`src/main/baseline-prof.txt`, dipasang ProfileInstaller), R8 full mode (bawaan AGP 9), update live
+maks 4×/dtk (sample 250 ms), panel proses throttle satu frame.

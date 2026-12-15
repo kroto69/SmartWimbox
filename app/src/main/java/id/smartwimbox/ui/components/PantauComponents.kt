@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.components
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -68,8 +71,8 @@ import id.smartwimbox.ui.theme.text
 @Composable
 private fun CardError(text: String, onRetry: () -> Unit) {
     Column(Modifier.padding(vertical = 8.dp)) {
-        ResultBox(Status.crit, "Tidak bisa membaca router", text)
-        SwButton("Coba lagi", onRetry, Modifier.padding(top = 8.dp), small = true, icon = SwIcon.refresh)
+        ResultBox(Status.crit, tr(R.string.s_tidak_bisa_membaca_router_01608), text)
+        SwButton(tr(R.string.s_coba_lagi_3a4d2), onRetry, Modifier.padding(top = 8.dp), small = true, icon = SwIcon.refresh)
     }
 }
 
@@ -110,13 +113,13 @@ fun SystemCard(info: SystemCardInfo, modifier: Modifier = Modifier) {
     val c = Sw.c
     val host = LocalSwHost.current
     val clip = LocalClipboardManager.current
-    Module("Sistem", source = info.source, modifier = modifier, icon = SwIcon.router) {
+    Module(tr(R.string.s_sistem_991f3), source = info.source, modifier = modifier, icon = SwIcon.router) {
         when {
             info.cells.isEmpty() && info.error.isNotBlank() -> CardError(info.error) { host.retry() }
             info.cells.isEmpty() -> SkeletonCells(2)
             else -> {
                 SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
-                if (info.error.isNotBlank()) Text("Data terakhir; ${info.error}", style = SwType.small, color = c.crit, modifier = Modifier.padding(bottom = 4.dp))
+                if (info.error.isNotBlank()) Text(tr(R.string.s_data_terakhir_a34f8, info.error), style = SwType.small, color = c.crit, modifier = Modifier.padding(bottom = 4.dp))
                 val perRow = if (info.cells.size == 4) 2 else info.cells.size.coerceAtMost(3)
                 Column(Modifier.padding(top = 2.dp, bottom = 8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     info.cells.chunked(perRow).forEach { row ->
@@ -135,8 +138,8 @@ fun SystemCard(info: SystemCardInfo, modifier: Modifier = Modifier) {
                 if (info.host.isNotBlank()) {
                     // Menyalin IP router saja. Tidak pernah ada kata sandi atau kunci di kartu ini.
                     Box(
-                        Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = "Salin IP router") { clip.setText(AnnotatedString(info.host)) }
-                            .semantics { contentDescription = "Salin IP router" },
+                        Modifier.size(48.dp).clickable(role = Role.Button, onClickLabel = tr(R.string.s_salin_ip_router_0e28b)) { clip.setText(AnnotatedString(info.host)) }
+                            .semantics { contentDescription = tr(R.string.s_salin_ip_router_0e28b) },
                         contentAlignment = Alignment.Center,
                     ) { SwIconView(SwIcon.copy, size = 18.dp, tone = IconTone.mute) }
                 }
@@ -171,7 +174,7 @@ private fun SysCellBox(cell: SysCell, modifier: Modifier) {
 fun NetworkCard(info: NetworkInfo, modifier: Modifier = Modifier) {
     val c = Sw.c
     val host = LocalSwHost.current
-    Module("Client & jaringan", source = info.source, modifier = modifier, icon = SwIcon.clients) {
+    Module(tr(R.string.s_client_jaringan_93a23), source = info.source, modifier = modifier, icon = SwIcon.clients) {
         when {
             info.cells.isEmpty() && info.error.isNotBlank() -> CardError(info.error) { host.retry() }
             info.cells.isEmpty() -> SkeletonCells(3, 104)
@@ -206,10 +209,10 @@ fun TrafficLiveCard(info: TrafficLiveInfo, modifier: Modifier = Modifier) {
     var series by rememberSaveable { mutableStateOf(Series.semua) }
     var moreOpen by remember { mutableStateOf(false) }
     Module(
-        "Trafik", heading = info.name.ifBlank { null }, source = null, modifier = modifier, icon = SwIcon.traffic,
+        tr(R.string.s_trafik_8614d), heading = info.name.ifBlank { null }, source = null, modifier = modifier, icon = SwIcon.traffic,
         trailing = {
             if (info.kind.isNotBlank()) Text(info.kind, style = SwType.source, color = c.ink3, modifier = Modifier.clip(SwShapes.tape).background(c.paper).padding(horizontal = 5.dp, vertical = 1.dp))
-            if (info.name.isNotBlank()) Pill("Live", Category.cpu)
+            if (info.name.isNotBlank()) Pill(tr(R.string.s_live_65c82), Category.cpu)
         },
     ) {
         when {
@@ -219,16 +222,16 @@ fun TrafficLiveCard(info: TrafficLiveInfo, modifier: Modifier = Modifier) {
         SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
         // Selektor: 4 teratas + Lainnya; saat dikunci ada chip Otomatis untuk melepas.
         LazyRow(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(bottom = 8.dp)) {
-            if (info.locked) item(key = "auto") { IfaceChipView("Otomatis", false) { host.selectIface(null) } }
+            if (info.locked) item(key = "auto") { IfaceChipView(tr(R.string.s_otomatis_33a0b), false) { host.selectIface(null) } }
             items(info.top, key = { it.name }) { ch -> IfaceChipView(ch.name, ch.name == info.name) { host.selectIface(ch.name) } }
-            if (info.all.size > info.top.size) item(key = "more") { IfaceChipView("Lainnya", false) { moreOpen = true } }
+            if (info.all.size > info.top.size) item(key = "more") { IfaceChipView(tr(R.string.s_lainnya_844f8), false) { moreOpen = true } }
         }
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            DirBox("Unduh", info.rxText, info.rxPeakText, c.okFill, Modifier.weight(1f))
-            DirBox("Unggah", info.txText, info.txPeakText, c.warnFill, Modifier.weight(1f))
+            DirBox(tr(R.string.s_unduh_bb7ab), info.rxText, info.rxPeakText, c.okFill, Modifier.weight(1f))
+            DirBox(tr(R.string.s_unggah_7bdee), info.txText, info.txPeakText, c.warnFill, Modifier.weight(1f))
         }
         Row(Modifier.fillMaxWidth().padding(top = 10.dp), verticalAlignment = Alignment.CenterVertically) {
-            Lbl(if (info.locked) "60 DTK · DIKUNCI" else "60 DTK · OTOMATIS", Modifier.weight(1f))
+            Lbl(if (info.locked) tr(R.string.s_60_dtk_dikunci_4c119) else tr(R.string.s_60_dtk_otomatis_4dedf), Modifier.weight(1f))
             SeriesToggle(series) { series = it }
         }
         LiveAreaChart(
@@ -237,9 +240,9 @@ fun TrafficLiveCard(info: TrafficLiveInfo, modifier: Modifier = Modifier) {
         )
         Row(Modifier.fillMaxWidth().padding(top = 8.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(info.source, style = SwType.source, color = c.ink3, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            SwButton("Tanya AI soal ini", { host.ask("Kenapa trafik ${info.name} tinggi?") }, small = true, icon = SwIcon.tanya)
+            SwButton(tr(R.string.s_tanya_ai_soal_ini_6f603), { host.ask(tr(R.string.s_kenapa_trafik_tinggi_2e494, info.name)) }, small = true, icon = SwIcon.tanya)
         }
-        if (info.error.isNotBlank()) Text("Pembacaan terakhir gagal: ${info.error}", style = SwType.small, color = c.crit, modifier = Modifier.padding(bottom = 6.dp))
+        if (info.error.isNotBlank()) Text(tr(R.string.s_pembacaan_terakhir_gagal_bfdb5, info.error), style = SwType.small, color = c.crit, modifier = Modifier.padding(bottom = 6.dp))
     }
     if (moreOpen) IfaceSheet(info.all, info.name, { moreOpen = false }) { host.selectIface(it); moreOpen = false }
 }
@@ -264,7 +267,7 @@ private fun DirBox(label: String, value: String, peak: String, swatch: Color, mo
         }
         val parts = value.split(' ')
         BigValue(parts.firstOrNull().orEmpty().ifBlank { "–" }, parts.getOrNull(1))
-        Text(if (peak.isNotBlank()) "Puncak: $peak" else "Puncak: –", style = SwType.source, color = c.ink3)
+        Text(if (peak.isNotBlank()) tr(R.string.s_puncak_72c37, peak) else tr(R.string.s_puncak_c3ca5), style = SwType.source, color = c.ink3)
     }
 }
 
@@ -272,7 +275,7 @@ private fun DirBox(label: String, value: String, peak: String, swatch: Color, mo
 private fun SeriesToggle(selected: Series, onSelect: (Series) -> Unit) {
     val c = Sw.c
     Row(Modifier.clip(SwShapes.chip).background(c.paper).border(1.dp, c.rule, SwShapes.chip).padding(2.dp), horizontalArrangement = Arrangement.spacedBy(2.dp)) {
-        listOf(Series.semua to "Semua", Series.unduh to "Unduh", Series.unggah to "Unggah").forEach { (s, l) ->
+        listOf(Series.semua to tr(R.string.s_semua_42c76), Series.unduh to tr(R.string.s_unduh_bb7ab), Series.unggah to tr(R.string.s_unggah_7bdee)).forEach { (s, l) ->
             val sel = s == selected
             Text(
                 l, style = SwType.monoSmall.copy(fontWeight = FontWeight.SemiBold), color = if (sel) c.ink else c.ink3,
@@ -321,14 +324,14 @@ private fun LiveAreaChart(t: List<Double>, rx: List<Double>, tx: List<Double>, s
                 if (showRx && rx.isNotEmpty() && t.isNotEmpty()) drawCircle(c.okFill, 3.5.dp.toPx(), Offset(x(t.last()), y(rx.last())))
                 if (showTx && tx.isNotEmpty() && t.isNotEmpty()) drawCircle(c.warnFill, 3.5.dp.toPx(), Offset(x(t.last()), y(tx.last())))
             }
-        }.semantics { contentDescription = "Grafik trafik 60 detik" },
+        }.semantics { contentDescription = tr(R.string.s_grafik_trafik_60_detik_7b017) },
     )
 }
 
 /** Label sumbu ringkas: 2G, 500M, 1,5M, 800k (lebar label tetap pendek supaya tidak terpotong). */
 internal fun axisBps(v: Double): String {
     if (v <= 0) return "0"
-    fun n(x: Double) = if (x >= 10 || x == Math.floor(x)) "%.0f".format(x) else "%.1f".format(java.util.Locale.forLanguageTag("id"), x)
+    fun n(x: Double) = if (x >= 10 || x == Math.floor(x)) "%.0f".format(x) else "%.1f".format(id.smartwimbox.domain.Fmt.ID, x)
     return when {
         v >= 1e9 -> n(v / 1e9) + "G"
         v >= 1e6 -> n(v / 1e6) + "M"
@@ -350,8 +353,8 @@ internal fun niceMax(v: Double): Double {
 private fun IfaceSheet(all: List<IfaceChip>, current: String, onClose: () -> Unit, onPick: (String) -> Unit) {
     val c = Sw.c
     var q by remember { mutableStateOf("") }
-    SwSheet("Pilih interface", onClose) {
-        SwField("Cari interface", q, { q = it }, placeholder = "mis. ether1, vlan")
+    SwSheet(tr(R.string.s_pilih_interface_10652), onClose) {
+        SwField(tr(R.string.s_cari_interface_321c9), q, { q = it }, placeholder = tr(R.string.s_mis_ether1_vlan_b279a))
         val shown = all.filter { q.isBlank() || it.name.contains(q.trim(), true) || it.kind.contains(q.trim(), true) }
         shown.forEachIndexed { i, ch ->
             if (i > 0) HRule()
@@ -363,10 +366,10 @@ private fun IfaceSheet(all: List<IfaceChip>, current: String, onClose: () -> Uni
                     Text(ch.name, style = SwType.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                     Text(listOf(ch.kind, "↓ ${ch.rxText.ifBlank { "–" }} · ↑ ${ch.txText.ifBlank { "–" }}").filter { it.isNotBlank() }.joinToString(" · "), style = SwType.source, color = c.ink3)
                 }
-                if (ch.name == current) Pill("Dipilih", Category.cpu)
+                if (ch.name == current) Pill(tr(R.string.s_dipilih_f78fe), Category.cpu)
             }
         }
-        if (shown.isEmpty()) Text("Tidak ada interface yang cocok.", style = SwType.small, color = c.ink3, modifier = Modifier.padding(vertical = 12.dp))
+        if (shown.isEmpty()) Text(tr(R.string.s_tidak_ada_interface_yang_cocok_b4a5e), style = SwType.small, color = c.ink3, modifier = Modifier.padding(vertical = 12.dp))
     }
 }
 
@@ -387,18 +390,18 @@ fun PingChartCard(info: PingLiveInfo, modifier: Modifier = Modifier) {
     val c = Sw.c
     val host = LocalSwHost.current
     Module(
-        "Ping rata-rata", source = info.windowText.ifBlank { null }, modifier = modifier, icon = SwIcon.latency,
+        tr(R.string.s_ping_rata_rata_bcd9c), source = info.windowText.ifBlank { null }, modifier = modifier, icon = SwIcon.latency,
         trailing = {
-            if (info.rows.isNotEmpty()) Pill("Live", Category.cpu)
+            if (info.rows.isNotEmpty()) Pill(tr(R.string.s_live_65c82), Category.cpu)
             Text(
-                "Atur", style = SwType.buttonSm, color = c.ink,
-                modifier = Modifier.clip(SwShapes.chip).border(1.dp, c.rule, SwShapes.chip).clickable(role = Role.Button, onClickLabel = "Atur target ping") { host.editPingTargets() }
+                tr(R.string.s_atur_278ea), style = SwType.buttonSm, color = c.ink,
+                modifier = Modifier.clip(SwShapes.chip).border(1.dp, c.rule, SwShapes.chip).clickable(role = Role.Button, onClickLabel = tr(R.string.s_atur_target_ping_3539b)) { host.editPingTargets() }
                     .heightIn(min = 32.dp).padding(horizontal = 10.dp, vertical = 7.dp),
             )
         },
         footer = if (host.dashboardMode) null else ({
             Text(info.source, style = SwType.source, color = c.ink3, modifier = Modifier.weight(1f))
-            SwButton("Ping ulang", { host.pingNow() }, small = true, icon = SwIcon.refresh)
+            SwButton(tr(R.string.s_ping_ulang_9d81e), { host.pingNow() }, small = true, icon = SwIcon.refresh)
         }),
     ) {
         when {
@@ -406,8 +409,8 @@ fun PingChartCard(info: PingLiveInfo, modifier: Modifier = Modifier) {
             info.rows.isEmpty() -> { Skeleton(Modifier.padding(vertical = 8.dp), height = 120.dp); SkeletonRows(3); return@Module }
         }
         SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
-        if (info.note.isNotBlank()) ResultBox(Status.warn, "Dari HP, bukan router", info.note, Modifier.padding(bottom = 8.dp))
-        if (info.error.isNotBlank()) Text("Siklus terakhir gagal: ${info.error}", style = SwType.small, color = c.crit, modifier = Modifier.padding(bottom = 6.dp))
+        if (info.note.isNotBlank()) ResultBox(Status.warn, tr(R.string.s_dari_hp_bukan_router_914b8), info.note, Modifier.padding(bottom = 8.dp))
+        if (info.error.isNotBlank()) Text(tr(R.string.s_siklus_terakhir_gagal_52250, info.error), style = SwType.small, color = c.crit, modifier = Modifier.padding(bottom = 6.dp))
         PingLines(info.series, Modifier.fillMaxWidth().height(132.dp))
         Spacer(Modifier.height(6.dp))
         info.rows.forEachIndexed { i, r ->
@@ -439,7 +442,7 @@ private fun PingRowView(r: PingTargetRow, index: Int) {
                 Text(r.target, style = SwType.mono, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             Text(
-                listOfNotNull(r.address.ifBlank { null }, "rata ${r.avgText} ms", "loss ${r.lossPct}%").joinToString(" · "),
+                listOfNotNull(r.address.ifBlank { null }, tr(R.string.s_rata_ms_c751e, r.avgText), tr(R.string.s_loss_64ec0, r.lossPct)).joinToString(" · "),
                 style = SwType.source, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
             )
             if (r.note.isNotBlank()) Text(r.note, style = SwType.source, color = c.ink2)
@@ -513,7 +516,7 @@ private fun PingLines(series: List<PingSeries>, modifier: Modifier) {
                     drawText(label, topLeft = Offset(end!!.x + 4.dp.toPx(), yy))
                 }
             }
-        }.semantics { contentDescription = "Grafik ping rata-rata 10 menit per target" },
+        }.semantics { contentDescription = tr(R.string.s_grafik_ping_rata_rata_10_fa313) },
     )
 }
 
@@ -552,12 +555,12 @@ fun ClientPicker(
         }
         return
     }
-    Module("Client", heading = title.ifBlank { null }, source = source, modifier = modifier, contentPadding = false) {
+    Module(tr(R.string.s_client_1bdd7), heading = title.ifBlank { null }, source = source, modifier = modifier, contentPadding = false) {
         if (rows.isEmpty()) {
             Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
                 if (note.isBlank()) SkeletonRows(3) else {
                     Text(note, style = SwType.body, color = c.ink)
-                    CmdRow(listOf("Cari dengan kata lain"), { host.prefill("cari ") }, Modifier.padding(top = 8.dp))
+                    CmdRow(listOf(tr(R.string.s_cari_dengan_kata_lain_6eb04)), { host.prefill("cari ") }, Modifier.padding(top = 8.dp))
                 }
             }
             return@Module
@@ -567,7 +570,7 @@ fun ClientPicker(
         rows.forEachIndexed { i, r ->
             if (i > 0) HRule()
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Pilih ${r.name}") { host.rowAction(RowAction.detail, r.name) }
+                Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = tr(R.string.s_pilih_a175a, r.name)) { host.rowAction(RowAction.detail, r.name) }
                     .heightIn(min = 56.dp).padding(horizontal = 14.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
@@ -586,16 +589,16 @@ fun ClientPicker(
                         style = SwType.source, color = if (r.state == ClientState.disabled) c.crit else c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                     )
                 }
-                SwButton("Pilih", { host.rowAction(RowAction.detail, r.name) }, small = true)
+                SwButton(tr(R.string.s_pilih_e1379), { host.rowAction(RowAction.detail, r.name) }, small = true)
             }
         }
         val more = total - rows.size
         Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-            if (more > 0) Text("dan ${Fmt.int(more)} lainnya", style = SwType.small, color = c.ink2)
+            if (more > 0) Text(tr(R.string.s_dan_lainnya_ee973, Fmt.int(more)), style = SwType.small, color = c.ink2)
             if (query.isNotBlank() && (more > 0 || rows.size > 3)) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 6.dp)) {
-                    CmdChip("Online saja", { host.searchClients(query, onlineOnly = true, prefix = false) }, icon = SwIcon.clients)
-                    CmdChip("Diawali '${query.take(16)}'", { host.searchClients(query, onlineOnly = false, prefix = true) }, icon = SwIcon.search)
+                    CmdChip(tr(R.string.s_online_saja_81cc0), { host.searchClients(query, onlineOnly = true, prefix = false) }, icon = SwIcon.clients)
+                    CmdChip(tr(R.string.s_diawali_5870a, query.take(16)), { host.searchClients(query, onlineOnly = false, prefix = true) }, icon = SwIcon.search)
                 }
             }
         }
@@ -622,11 +625,11 @@ internal fun SecretPasswordRow(name: String) {
     Row(Modifier.fillMaxWidth().padding(vertical = 2.dp), verticalAlignment = Alignment.CenterVertically) {
         Text("password", style = SwType.monoSmall, color = c.ink3, modifier = Modifier.width(96.dp))
         Text(
-            when { shown != null -> shown!!.ifEmpty { "(kosong)" }; failed -> "tidak bisa dibaca"; else -> "••••••••" },
+            when { shown != null -> shown!!.ifEmpty { "(kosong)" }; failed -> tr(R.string.s_tidak_bisa_dibaca_1d065); else -> "••••••••" },
             style = SwType.mono, color = if (failed) c.crit else c.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis,
         )
         SwButton(
-            if (shown != null) "Sembunyikan" else "Tampilkan",
+            if (shown != null) tr(R.string.s_sembunyikan_3876f) else tr(R.string.s_tampilkan_8b412),
             {
                 if (shown != null) shown = null else {
                     loading = true; failed = false

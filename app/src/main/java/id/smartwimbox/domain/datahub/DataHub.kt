@@ -49,6 +49,8 @@ class DataHub(
     private class Source<T>(val key: String, val routerId: String, val job: Job, val flow: StateFlow<Snap<T>>) {
         val gate = TickGate()
         val calls = AtomicInteger(0)
+        /** Bangunkan tick lebih awal (push dari router, ADR-023). */
+        val wake = kotlinx.coroutines.channels.Channel<Unit>(kotlinx.coroutines.channels.Channel.CONFLATED)
         @Volatile var last: Snap<T> = Snap()
     }
 
@@ -103,7 +105,7 @@ class DataHub(
                     }
                 }
                 if (r != null) { src.last = r; emit(r) }
-                delay(nextDelay(intervalMs, src.last.failures, powerSave.value))
+                kotlinx.coroutines.withTimeoutOrNull(nextDelay(intervalMs, src.last.failures, powerSave.value)) { src.wake.receive() }
             }
         }
         val init = Snap(initial, if (initial != null) 0 else 0)
@@ -121,6 +123,9 @@ class DataHub(
         val l = s.last
         return l.value?.takeIf { l.at > 0 && clock() - l.at <= maxAgeMs }
     }
+
+    /** Push dari router: jalankan tick sumber ini sekarang (bila sedang hidup), tidak menunggu interval. */
+    fun kick(routerId: String, name: String) { sources[key(routerId, name)]?.wake?.trySend(Unit) }
 
     /** Jumlah panggilan load per sumber (test dan SW_PERF). */
     fun calls(routerId: String, name: String): Int = sources[key(routerId, name)]?.calls?.get() ?: 0

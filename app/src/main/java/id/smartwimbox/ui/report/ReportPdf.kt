@@ -1,5 +1,7 @@
 package id.smartwimbox.ui.report
 
+import id.smartwimbox.i18n.tr
+
 import android.content.Context
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -115,7 +117,7 @@ class ReportPdf(private val fonts: Fonts) {
         /** Pita tape hitam di atas setiap halaman: "SMARTWIMBOX" + jenis laporan + router. */
         private fun band() {
             val p = paint(fonts.monoBold, 8.5f, TAPE_INK).apply { letterSpacing = 0.08f }
-            val label = "SMARTWIMBOX · ${doc.kind.label.uppercase()}"
+            val label = tr(R.string.s_smartwimbox_32743, doc.kind.label.uppercase())
             val tw = p.measureText(label)
             // Pita tinta V4 + LED pink kecil (seperti logo), radius 4 pt.
             cv.drawRoundRect(RectF(M, y, M + tw + 24f, y + 16f), 4f, 4f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = TAPE })
@@ -132,7 +134,7 @@ class ReportPdf(private val fonts: Fonts) {
         fun footerAndFinish() {
             val p = paint(fonts.mono, 7.5f, INK3)
             cv.drawRect(M, H - M - 14f, W - M, H - M - 13.4f, Paint().apply { color = RULE })
-            val left = doc.fetchedAt?.let { "Data dari router, diambil ${ReportText.short(it, doc.zoneId)}" } ?: "Belum ada data dari router"
+            val left = doc.fetchedAt?.let { tr(R.string.s_data_dari_router_diambil_ba6ed, ReportText.short(it, doc.zoneId)) } ?: tr(R.string.s_belum_ada_data_dari_router_be35f)
             cv.drawText(left, M, H - M - 3f, p)
             val right = "HALAMAN $pageNo"
             cv.drawText(right, W - M - p.measureText(right), H - M - 3f, p)
@@ -228,7 +230,7 @@ class ReportPdf(private val fonts: Fonts) {
             y += 4f
             // Vonis
             doc.verdict?.let { v ->
-                sectionLabel("Vonis")
+                sectionLabel(tr(R.string.s_vonis_97920))
                 val p = paint(fonts.bodyBold, 13f, INK)
                 val lines = wrap(v.text, p, W - 2 * M - 22f, 4)
                 ensure(lines.size * 17f + 22f)
@@ -238,7 +240,7 @@ class ReportPdf(private val fonts: Fonts) {
             }
             // Angka
             if (doc.stats.isNotEmpty()) {
-                sectionLabel("Angka")
+                sectionLabel(tr(R.string.s_angka_35596))
                 val cols = 3
                 val cw = (W - 2 * M) / cols
                 doc.stats.chunked(cols).forEach { row ->
@@ -257,7 +259,7 @@ class ReportPdf(private val fonts: Fonts) {
             }
             // Sorotan
             if (doc.highlights.isNotEmpty()) {
-                sectionLabel("Sorotan")
+                sectionLabel(tr(R.string.s_sorotan_4db28))
                 doc.highlights.take(12).forEach { statusLine(it) }
             }
             if (doc.note.isNotBlank()) {
@@ -269,12 +271,12 @@ class ReportPdf(private val fonts: Fonts) {
                 ensure(60f)
                 // Bagian terpisah, berlabel jelas, dengan pita aksen (bukan data router).
                 val p = paint(fonts.monoBold, 8.5f, ACCENT_INK).apply { letterSpacing = 0.08f }
-                val label = "RINGKASAN AI"
+                val label = tr(R.string.s_ringkasan_ai_a2933)
                 cv.drawRoundRect(RectF(M, y, M + p.measureText(label) + 14f, y + 16f), 4f, 4f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = ACCENT })
                 cv.drawText(label, M + 7f, y + 11.3f, p)
                 y += 22f
                 text(ai, paint(fonts.body, 10f, INK), maxLines = 14)
-                text("Dibuat model AI dari isi laporan di atas. Periksa angka di bagian lain sebelum dipakai.", paint(fonts.body, 8f, INK3), maxLines = 2)
+                text(tr(R.string.s_dibuat_model_ai_dari_isi_b4db1), paint(fonts.body, 8f, INK3), maxLines = 2)
             }
         }
 
@@ -304,7 +306,7 @@ class ReportPdf(private val fonts: Fonts) {
                 y += 4f
             }
             sectionLabel(t.title)
-            if (t.rows.isEmpty()) { text("Tidak ada data.", paint(fonts.body, 9f, INK3)); return }
+            if (t.rows.isEmpty()) { text(tr(R.string.s_tidak_ada_data_e26a4), paint(fonts.body, 9f, INK3)); return }
             header()
             t.rows.forEachIndexed { ri, row ->
                 val cells = t.columns.indices.map { i ->

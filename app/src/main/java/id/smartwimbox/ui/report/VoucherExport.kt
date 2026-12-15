@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.report
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import android.content.Context
 import android.graphics.Paint
 import android.graphics.Typeface
@@ -39,12 +42,12 @@ object VoucherExport {
         codes.chunked(cols * rows).forEachIndexed { pi, page ->
             val p = doc.startPage(PdfDocument.PageInfo.Builder(w, h, pi + 1).create())
             val c = p.canvas
-            c.drawText("$router · profil $profile · ${codes.size} voucher · hal ${pi + 1}", m, m, small)
+            c.drawText(tr(R.string.s_profil_voucher_hal_55e0a, router, profile, codes.size, pi + 1), m, m, small)
             page.forEachIndexed { i, v ->
                 val x = m + (i % cols) * cw; val y = m + 12 + (i / cols) * ch
                 c.drawRoundRect(x + 4, y + 4, x + cw - 4, y + ch - 4, 6f, 6f, box)
                 c.drawText("User", x + 14, y + 26, small); c.drawText(v.user, x + 14, y + 44, mono)
-                c.drawText("Sandi", x + 14, y + 62, small); c.drawText(v.password, x + 14, y + 80, mono)
+                c.drawText(tr(R.string.s_sandi_afe49), x + 14, y + 62, small); c.drawText(v.password, x + 14, y + 80, mono)
             }
             doc.finishPage(p)
         }

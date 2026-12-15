@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.screens
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -51,21 +54,21 @@ import kotlinx.coroutines.withTimeout
 fun KelolaSection(vm: AppViewModel, r: RouterEntity) {
     val c = Sw.c
     var open by remember(r.id) { mutableStateOf<CrudEntity?>(null) }
-    Module("Kelola", heading = "Akun & antrian") {
-        if (r.readOnly) Text("${r.name} dalam mode baca saja: daftar bisa dilihat, perubahan dimatikan.", style = SwType.small, color = c.warn, modifier = Modifier.padding(vertical = 4.dp))
+    Module(tr(R.string.s_kelola_59b6f), heading = tr(R.string.s_akun_antrian_3c10e)) {
+        if (r.readOnly) Text(tr(R.string.s_dalam_mode_baca_saja_daftar_f4709, r.name), style = SwType.small, color = c.warn, modifier = Modifier.padding(vertical = 4.dp))
         CrudEntity.entries.forEach { e ->
             Row(
                 Modifier.fillMaxWidth().heightIn(min = 52.dp).clickable(role = Role.Button) { open = e }.padding(vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Text(when (e) { CrudEntity.Pppoe -> "PPPoE secret"; CrudEntity.Queue -> "Simple queue"; CrudEntity.Hotspot -> "Hotspot user" }, style = SwType.body, color = c.ink, modifier = Modifier.weight(1f))
-                if (!r.readOnly) SwButton("+ Tambah", { vm.openCrud(CrudForm(e, if (e == CrudEntity.Hotspot) CrudOp.Create else CrudOp.Create)) }, small = true)
+                Text(when (e) { CrudEntity.Pppoe -> tr(R.string.s_pppoe_secret_164a4); CrudEntity.Queue -> tr(R.string.s_simple_queue_cffe7); CrudEntity.Hotspot -> tr(R.string.s_hotspot_user_ab621) }, style = SwType.body, color = c.ink, modifier = Modifier.weight(1f))
+                if (!r.readOnly) SwButton(tr(R.string.s_tambah_56df0), { vm.openCrud(CrudForm(e, if (e == CrudEntity.Hotspot) CrudOp.Create else CrudOp.Create)) }, small = true)
             }
             HRule()
         }
         if (!r.readOnly) {
             Spacer(Modifier.padding(4.dp))
-            SwButton("Buat voucher hotspot", { vm.openCrud(CrudForm(CrudEntity.Hotspot, CrudOp.Batch)) }, Modifier.fillMaxWidth())
+            SwButton(tr(R.string.s_buat_voucher_hotspot_6d967), { vm.openCrud(CrudForm(CrudEntity.Hotspot, CrudOp.Batch)) }, Modifier.fillMaxWidth())
         }
     }
     open?.let { e -> EntityListSheet(vm, r, e) { open = null } }
@@ -85,12 +88,12 @@ private fun EntityListSheet(vm: AppViewModel, r: RouterEntity, e: CrudEntity, on
             .onSuccess { opts = it }.onFailure { err = id.smartwimbox.data.router.RouterError.from(it).userText }
     }
     SwSheet(e.label, onClose, footer = if (r.readOnly) null else ({
-        SwButton("+ Tambah", { onClose(); vm.openCrud(CrudForm(e, CrudOp.Create)) }, Modifier.fillMaxWidth(), kind = BtnKind.Primary)
+        SwButton(tr(R.string.s_tambah_56df0), { onClose(); vm.openCrud(CrudForm(e, CrudOp.Create)) }, Modifier.fillMaxWidth(), kind = BtnKind.Primary)
     })) {
-        SwField("Cari nama atau komentar", q, { q = it })
+        SwField(tr(R.string.s_cari_nama_atau_komentar_14269), q, { q = it })
         val o = opts
         when {
-            err != null -> { Text(err!!, style = SwType.small, color = c.crit); SwButton("Coba lagi", { reload++ }, small = true) }
+            err != null -> { Text(err!!, style = SwType.small, color = c.crit); SwButton(tr(R.string.s_coba_lagi_3a4d2), { reload++ }, small = true) }
             o == null -> SkeletonRows(5)
             else -> {
                 // Pencarian yang sama dengan "cek budi": substring, AND, abaikan pemisah.
@@ -99,7 +102,7 @@ private fun EntityListSheet(vm: AppViewModel, r: RouterEntity, e: CrudEntity, on
                     val byName = o.rows.associateBy { it.name }
                     res.rows.mapNotNull { byName[it.name] }
                 }
-                Text("${o.rows.size} entri" + if (q.isNotBlank()) " · ${shown.size} cocok" else "", style = SwType.monoSmall, color = c.ink3, modifier = Modifier.padding(vertical = 4.dp))
+                Text("${o.rows.size} entri" + if (q.isNotBlank()) tr(R.string.s_cocok_86952, shown.size) else "", style = SwType.monoSmall, color = c.ink3, modifier = Modifier.padding(vertical = 4.dp))
                 shown.forEach { row ->
                     Row(
                         Modifier.fillMaxWidth().heightIn(min = 48.dp).clickable(enabled = !r.readOnly, role = Role.Button) { menu = row }.padding(vertical = 4.dp),
@@ -112,17 +115,17 @@ private fun EntityListSheet(vm: AppViewModel, r: RouterEntity, e: CrudEntity, on
                     }
                     HRule()
                 }
-                if (q.isBlank() && o.rows.size > 60) Text("Ketik untuk mencari di ${o.rows.size} entri.", style = SwType.small, color = c.ink3)
+                if (q.isBlank() && o.rows.size > 60) Text(tr(R.string.s_ketik_untuk_mencari_di_entri_325be, o.rows.size), style = SwType.small, color = c.ink3)
             }
         }
     }
     menu?.let { row ->
         SwSheet(row.name, { menu = null }) {
             fun go(op: CrudOp) { menu = null; onClose(); vm.openCrud(CrudForm(e, op, target = row.name, name = if (op == CrudOp.Update) row.name else "")) }
-            SwButton("Ubah", { go(CrudOp.Update) }, Modifier.fillMaxWidth())
-            if (row.disabled) SwButton("Aktifkan", { go(CrudOp.Enable) }, Modifier.fillMaxWidth())
-            else SwButton("Nonaktifkan", { go(CrudOp.Disable) }, Modifier.fillMaxWidth())
-            SwButton("Hapus", { go(CrudOp.Delete) }, Modifier.fillMaxWidth(), kind = BtnKind.Danger)
+            SwButton(tr(R.string.s_ubah_0d4e8), { go(CrudOp.Update) }, Modifier.fillMaxWidth())
+            if (row.disabled) SwButton(tr(R.string.s_aktifkan_b2fe9), { go(CrudOp.Enable) }, Modifier.fillMaxWidth())
+            else SwButton(tr(R.string.s_nonaktifkan_42191), { go(CrudOp.Disable) }, Modifier.fillMaxWidth())
+            SwButton(tr(R.string.s_hapus_9d053), { go(CrudOp.Delete) }, Modifier.fillMaxWidth(), kind = BtnKind.Danger)
         }
     }
 }

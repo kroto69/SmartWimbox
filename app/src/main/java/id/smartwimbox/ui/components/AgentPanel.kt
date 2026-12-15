@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.components
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.foundation.layout.wrapContentHeight
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
@@ -38,19 +41,19 @@ import id.smartwimbox.ui.theme.SwType
 import kotlinx.coroutines.delay
 
 private val toolLabels = mapOf(
-    "declare_plan" to "Rencana",
-    "get_system_status" to "Status router",
-    "list_interfaces" to "Daftar interface",
-    "get_interface_traffic" to "Trafik interface",
-    "find_down_links" to "Cek link down",
-    "get_ping_results" to "Hasil ping",
-    "search_clients" to "Cari client",
-    "get_client_detail" to "Detail client",
-    "diagnose_client" to "Fakta diagnosis",
-    "get_log_summary" to "Ringkasan log",
-    "list_profiles" to "Daftar profil",
-    "list_queues" to "Daftar queue",
-    "list_hotspot" to "Hotspot",
+    "declare_plan" to tr(R.string.s_rencana_1430e),
+    "get_system_status" to tr(R.string.s_status_router_ad665),
+    "list_interfaces" to tr(R.string.s_daftar_interface_d92d8),
+    "get_interface_traffic" to tr(R.string.s_trafik_interface_abb07),
+    "find_down_links" to tr(R.string.s_cek_link_down_0d7e2),
+    "get_ping_results" to tr(R.string.s_hasil_ping_5634c),
+    "search_clients" to tr(R.string.s_cari_client_e62d3),
+    "get_client_detail" to tr(R.string.s_detail_client_e8677),
+    "diagnose_client" to tr(R.string.s_fakta_diagnosis_d0798),
+    "get_log_summary" to tr(R.string.s_ringkasan_log_b95cb),
+    "list_profiles" to tr(R.string.s_daftar_profil_87f66),
+    "list_queues" to tr(R.string.s_daftar_queue_cd0d0),
+    "list_hotspot" to tr(R.string.s_hotspot_49e03),
 )
 
 fun toolLabel(name: String) = toolLabels[name] ?: name.replace('_', ' ')
@@ -65,7 +68,8 @@ private fun secs(ms: Long) = "%.1f dtk".format(ms / 1000.0).replace('.', ',')
 @Composable
 fun ProcessPanel(trace: AgentTrace, code: String = "", live: Boolean = false) {
     val c = Sw.c
-    var open by rememberSaveable { mutableStateOf(false) }
+    val demo = LocalDemoMode.current
+    var open by rememberSaveable { mutableStateOf(demo) }
     if (!live && trace.mode == "legacy") {
         Text(trace.note, style = SwType.small, color = c.ink3, modifier = Modifier.padding(horizontal = 4.dp))
         return
@@ -74,14 +78,14 @@ fun ProcessPanel(trace: AgentTrace, code: String = "", live: Boolean = false) {
     val firstCard = live && remember(code.length / 64) { hasCard(code) }
     if ((!live || firstCard) && !open) {
         Row(
-            Modifier.fillMaxWidth().clip(SwShapes.chip).clickable(onClickLabel = "Lihat proses") { open = true }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
+            Modifier.fillMaxWidth().clip(SwShapes.chip).clickable(onClickLabel = tr(R.string.s_lihat_proses_077d0)) { open = true }.heightIn(min = 48.dp).padding(horizontal = 4.dp),
             verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             if (live) Led(Status.normal, blink = true)
-            Text(if (live) "Menyusun jawaban · ${trace.toolCount} tool" else trace.summaryLine(), style = SwType.monoSmall, color = c.ink2,
+            Text(if (live) tr(R.string.s_menyusun_jawaban_tool_62da0, trace.toolCount) else trace.summaryLine(), style = SwType.monoSmall, color = c.ink2,
                 maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
             // Kontras ≥ 4.5:1: ink2 di atas paper/card + garis bawah; area sentuh 48 dp (baris penuh).
-            Text("Lihat proses", style = SwType.monoSmall.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), color = c.ink)
+            Text(tr(R.string.s_lihat_proses_077d0), style = SwType.monoSmall.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), color = c.ink)
         }
         return
     }
@@ -91,14 +95,14 @@ fun ProcessPanel(trace: AgentTrace, code: String = "", live: Boolean = false) {
     ) {
         // ① Maksud
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            Text("① MAKSUD", style = SwType.label, color = c.ink3)
+            Text(tr(R.string.s_maksud_e7971), style = SwType.label, color = c.ink3)
             Spacer(Modifier.weight(1f))
             if (!live || open) {
-                Text("Tutup", style = SwType.monoSmall.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), color = c.ink,
+                Text(tr(R.string.s_tutup_06cde), style = SwType.monoSmall.copy(textDecoration = androidx.compose.ui.text.style.TextDecoration.Underline), color = c.ink,
                     modifier = Modifier.clip(SwShapes.chip).clickable { open = false }.heightIn(min = 48.dp).padding(horizontal = 12.dp).wrapContentHeight())
             }
         }
-        Text(wordClamp(trace.intent.ifBlank { "Memahami pertanyaan…" }, 140), style = SwType.title, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Text(wordClamp(trace.intent.ifBlank { tr(R.string.s_memahami_pertanyaan_eba52) }, 140), style = SwType.title, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
         if (trace.entities.isNotEmpty()) {
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
                 trace.entities.forEach { (k, v) ->
@@ -110,13 +114,14 @@ fun ProcessPanel(trace: AgentTrace, code: String = "", live: Boolean = false) {
         // ② Rencana
         val steps = trace.steps.filter { it.name != "declare_plan" }
         if (steps.isNotEmpty()) {
-            Text("② RENCANA", style = SwType.label, color = c.ink3)
-            if (steps.size > 6) Text("+${steps.size - 6} langkah sebelumnya", style = SwType.monoSmall, color = c.ink3)
+            Text(tr(R.string.s_rencana_3f8e4), style = SwType.label, color = c.ink3)
+            if (steps.size > 6) Text(tr(R.string.s_langkah_sebelumnya_8ca4c, steps.size - 6), style = SwType.monoSmall, color = c.ink3)
             steps.takeLast(6).forEach { s ->
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Led(when (s.status) { "ok" -> Status.ok; "err", "slow" -> Status.warn; "skip" -> Status.off; else -> Status.normal }, blink = s.status == "run")
                     Text(toolLabel(s.name) + (s.args.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""), style = SwType.small, color = c.ink,
                         maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                    if (s.source.isNotBlank()) Text(s.source, style = SwType.monoSmall, color = c.ink3)
                     if (s.status != "run") Text("${s.ms} ms", style = SwType.monoSmall, color = c.ink3)
                 }
                 if (s.summary.isNotBlank()) Text(s.summary, style = SwType.monoSmall, color = c.ink2, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(start = 16.dp))
@@ -124,16 +129,29 @@ fun ProcessPanel(trace: AgentTrace, code: String = "", live: Boolean = false) {
         }
         // ③ Kode OpenUI Lang (hanya ekor terakhir supaya ringan)
         if (code.isNotBlank()) {
-            Text("③ MENYUSUN TAMPILAN", style = SwType.label, color = c.ink3)
+            Text(tr(R.string.s_menyusun_tampilan_4a5ef), style = SwType.label, color = c.ink3)
             Text(
                 code.takeLast(420).lines().takeLast(6).joinToString("\n"), style = SwType.code, color = c.codeInk, maxLines = 6, overflow = TextOverflow.Clip,
                 modifier = Modifier.fillMaxWidth().clip(SwShapes.chip).background(c.code).padding(8.dp),
             )
         }
-        if (!live) Text("${trace.toolCount} tool · ${trace.rounds} putaran · ${secs(trace.totalMs)}" + (trace.model.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
-            style = SwType.monoSmall, color = c.ink3)
+        if (!live) {
+            Text(tr(R.string.s_tool_putaran_2d8fd, trace.toolCount, trace.rounds, secs(trace.totalMs)) + (trace.model.takeIf { it.isNotBlank() }?.let { " · $it" } ?: ""),
+                style = SwType.monoSmall, color = c.ink3)
+            // T5: waktu tiap tahap, token, dan cache hit prompt (bila penyedia melaporkannya).
+            val diag = listOfNotNull(
+                trace.intentMs.takeIf { it > 0 }?.let { tr(R.string.s_maksud_bf321, secs(it)) },
+                trace.firstCardMs.takeIf { it > 0 }?.let { "kartu ${secs(it)}" },
+                trace.tokensIn.takeIf { it > 0 }?.let { tr(R.string.s_token_e35a0, it, trace.tokensOut) },
+                trace.cacheRead.takeIf { it > 0 }?.let { tr(R.string.s_cache_2f4e2, it * 100 / maxOf(1, trace.tokensIn)) },
+            )
+            if (diag.isNotEmpty()) Text(diag.joinToString(" · "), style = SwType.monoSmall, color = c.ink3)
+        }
     }
 }
+
+/** T4: Mode Demo (Pengaturan → Percakapan & AI): panel proses tidak menciut. */
+val LocalDemoMode = androidx.compose.runtime.staticCompositionLocalOf { false }
 
 /** Kode sudah memuat komponen tampilan (selain Answer/Query) → kartu pertama siap dirender. */
 internal fun hasCard(code: String): Boolean =
@@ -172,11 +190,11 @@ fun AiErrorCard(info: AiErrorInfo, onRetry: () -> Unit, onTest: () -> Unit, onSe
         val detail = listOfNotNull(info.code?.let { "HTTP $it" }, info.providerMessage.takeIf { it.isNotBlank() }).joinToString(" · ")
         if (detail.isNotBlank()) Text(detail, style = SwType.monoSmall, color = c.ink2, maxLines = 2, overflow = TextOverflow.Ellipsis)
         Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (info.kind != "Config") SwButton(if (left > 0) "Coba lagi ($left dtk)" else "Coba lagi", onRetry, small = true, kind = BtnKind.Primary, enabled = left <= 0, icon = SwIcon.refresh)
-            if (info.kind != "Config") SwButton("Uji model", onTest, small = true, icon = SwIcon.check)
-            SwButton("Pengaturan Model AI", onSettings, small = true, icon = SwIcon.settings)
+            if (info.kind != "Config") SwButton(if (left > 0) tr(R.string.s_coba_lagi_dtk_abe9c, left) else tr(R.string.s_coba_lagi_3a4d2), onRetry, small = true, kind = BtnKind.Primary, enabled = left <= 0, icon = SwIcon.refresh)
+            if (info.kind != "Config") SwButton(tr(R.string.s_uji_model_e68b7), onTest, small = true, icon = SwIcon.check)
+            SwButton(tr(R.string.s_pengaturan_model_ai_6ddbd), onSettings, small = true, icon = SwIcon.settings)
         }
-        Text("Di bawah ini jawaban dasar tanpa AI.", style = SwType.small, color = c.ink3)
+        Text(tr(R.string.s_di_bawah_ini_jawaban_dasar_c5ecf), style = SwType.small, color = c.ink3)
     }
 }
 
@@ -188,19 +206,19 @@ fun FeedbackRow(current: Int, onFeedback: (Int, String?) -> Unit) {
     var text by remember { mutableStateOf("") }
     Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            SwButton(if (current > 0) "👍 Membantu" else "👍", { onFeedback(1, null) }, small = true, kind = if (current > 0) BtnKind.Ink else BtnKind.Default)
+            SwButton(if (current > 0) tr(R.string.s_membantu_e1ceb) else "👍", { onFeedback(1, null) }, small = true, kind = if (current > 0) BtnKind.Ink else BtnKind.Default)
             SwButton("👎", { onFeedback(-1, null); correcting = true }, small = true, kind = if (current < 0) BtnKind.Ink else BtnKind.Default)
-            SwButton("Bukan ini maksud saya", { correcting = !correcting }, small = true)
+            SwButton(tr(R.string.s_bukan_ini_maksud_saya_b624e), { correcting = !correcting }, small = true)
         }
         if (correcting) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 androidx.compose.foundation.layout.Box(
                     Modifier.weight(1f).heightIn(min = 40.dp).clip(SwShapes.button).background(c.card).border(1.dp, c.rule, SwShapes.button).padding(horizontal = 10.dp, vertical = 9.dp),
                 ) {
-                    if (text.isEmpty()) Text("Maksud saya…", style = SwType.body, color = c.ink3)
+                    if (text.isEmpty()) Text(tr(R.string.s_maksud_saya_2120a), style = SwType.body, color = c.ink3)
                     BasicTextField(text, { text = it }, Modifier.fillMaxWidth(), textStyle = SwType.body.copy(color = c.ink), cursorBrush = SolidColor(c.ink), maxLines = 3)
                 }
-                SwButton("Kirim", { if (text.isNotBlank()) { onFeedback(-1, text.trim()); correcting = false; text = "" } }, small = true, kind = BtnKind.Primary, enabled = text.isNotBlank())
+                SwButton(tr(R.string.s_kirim_00d16), { if (text.isNotBlank()) { onFeedback(-1, text.trim()); correcting = false; text = "" } }, small = true, kind = BtnKind.Primary, enabled = text.isNotBlank())
             }
         }
     }

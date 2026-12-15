@@ -1,11 +1,16 @@
 package id.smartwimbox.domain.login
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.data.db.RouterEntity
 import id.smartwimbox.data.router.RouterError
 
 /** Label lingkungan router (Bagian 1/6). "baca" = mode baca saja; "produksi" = pengaman ekstra saat tulis. */
-enum class RouterLabel(val key: String, val text: String) {
-    ReadOnly("baca", "Baca saja"), Test("uji", "Uji"), Production("produksi", "Produksi");
+enum class RouterLabel(val key: String, private val textSrc: Any) {
+    ReadOnly("baca", R.string.s_baca_saja_3f95f), Test("uji", "Uji"), Production("produksi", R.string.s_produksi_45227);
+    val text: String get() = id.smartwimbox.i18n.L10n.text(textSrc)
+
 
     companion object {
         fun of(r: RouterEntity): RouterLabel = if (r.readOnly) ReadOnly else entries.firstOrNull { it.key == r.label } ?: Test
@@ -47,36 +52,38 @@ object LoginLogic {
 
     fun hostError(h: String): String? {
         val t = h.trim()
-        if (t.isEmpty()) return "Host wajib diisi."
+        if (t.isEmpty()) return tr(R.string.s_host_wajib_diisi_57db7)
         if (t.all { it.isDigit() || it == '.' }) {
-            val m = ipv4.matchEntire(t) ?: return "IPv4 tidak lengkap. Contoh: 192.168.88.1"
-            return if (m.groupValues.drop(1).all { (it.toIntOrNull() ?: 999) in 0..255 }) null else "Setiap bagian IPv4 harus 0–255."
+            val m = ipv4.matchEntire(t) ?: return tr(R.string.s_ipv4_tidak_lengkap_contoh_192_4b693)
+            return if (m.groupValues.drop(1).all { (it.toIntOrNull() ?: 999) in 0..255 }) null else tr(R.string.s_setiap_bagian_ipv4_harus_0_41a7f)
         }
-        return if (hostname.matches(t)) null else "Host tidak valid."
+        return if (hostname.matches(t)) null else tr(R.string.s_host_tidak_valid_24236)
     }
 
     fun validate(f: FormInput): FormErrors = FormErrors(
         host = hostError(f.host),
-        port = if (f.port.toIntOrNull() in 1..65535) null else "Port 1–65535",
+        port = if (f.port.toIntOrNull() in 1..65535) null else tr(R.string.s_port_1_65535_6c1e7),
         user = when {
-            f.user.isBlank() -> "Username wajib diisi."
-            f.user.any { it.isWhitespace() } -> "Username tanpa spasi."
+            f.user.isBlank() -> tr(R.string.s_username_wajib_diisi_c1e25)
+            f.user.any { it.isWhitespace() } -> tr(R.string.s_username_tanpa_spasi_75bde)
             else -> null
         },
-        password = if (f.isNew && f.password.isEmpty()) "Password wajib untuk router baru." else null,
-        name = if (f.name.length > 40) "Nama maks 40 karakter." else null,
+        password = if (f.isNew && f.password.isEmpty()) tr(R.string.s_password_wajib_untuk_router_baru_d5b71) else null,
+        name = if (f.name.length > 40) tr(R.string.s_nama_maks_40_karakter_a8a01) else null,
     )
 
     /** Tahap login yang ditampilkan (Bagian 1: TCP, login, baca info). */
-    enum class Step(val label: String) { Tcp("Menyambung TCP"), Login("Login"), Info("Baca info router") }
+    enum class Step(private val labelSrc: Any) { Tcp(R.string.s_menyambung_tcp_7f05b), Login(R.string.s_login_4e5a2), Info(R.string.s_baca_info_router_b3079) ;
+    val label: String get() = id.smartwimbox.i18n.L10n.text(labelSrc)
+}
 
     /** Pesan galat login yang bisa ditindaklanjuti, menurut tahap dan jenis galat. */
     fun errorText(e: RouterError, port: Int): String = when {
-        e.kind == RouterError.Kind.NoCredentials -> "Sandi belum ada. Masukkan sandi router."
-        e.kind == RouterError.Kind.Auth -> "Sandi ditolak. Periksa username/sandi dan grup user (butuh akses winbox)."
+        e.kind == RouterError.Kind.NoCredentials -> tr(R.string.s_sandi_belum_ada_masukkan_sandi_a956f)
+        e.kind == RouterError.Kind.Auth -> tr(R.string.s_sandi_ditolak_periksa_username_sandi_d8132)
         e.phase == RouterError.Phase.Tcp || e.kind == RouterError.Kind.Unreachable ->
-            "Port $port tidak terjangkau. Cek jaringan/VPN ke router, /ip service winbox, dan firewall."
-        e.phase == RouterError.Phase.Login -> "Login tidak selesai. Router lama (v6) memakai MD5 dan butuh beberapa detik; coba lagi."
+            tr(R.string.s_port_tidak_terjangkau_cek_jaringan_57a97, port)
+        e.phase == RouterError.Phase.Login -> tr(R.string.s_login_tidak_selesai_router_lama_5d2f8)
         else -> e.userText
     }
 

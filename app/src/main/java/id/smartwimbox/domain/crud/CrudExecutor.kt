@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.crud
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.AppGraph
 import id.smartwimbox.data.db.ActionEntity
 import id.smartwimbox.data.db.SafeActionEntity
@@ -115,37 +118,37 @@ class CrudExecutor(private val g: AppGraph) {
         val codes = if (form.op == CrudOp.Batch && errors.isEmpty()) runCatching { Vouchers.generate(form, names) }.getOrElse { errors["count"] = it.message ?: "kode"; emptyList() } else emptyList()
         val diffs = when (form.op) {
             CrudOp.Create -> listOfNotNull(
-                Diff("Nama", null, form.name),
-                if (form.entity != CrudEntity.Queue) Diff("Sandi", null, "••••") else null,
-                form.profile.takeIf { it.isNotBlank() || form.entity != CrudEntity.Queue }?.let { Diff("Profil", null, it.ifBlank { "default" }) },
-                form.queueTarget.takeIf { it.isNotBlank() }?.let { Diff("Target", null, it) },
-                form.maxLimit.takeIf { it.isNotBlank() }?.let { Diff("Max-limit (up/down)", null, it) },
+                Diff(tr(R.string.s_nama_79d12), null, form.name),
+                if (form.entity != CrudEntity.Queue) Diff(tr(R.string.s_sandi_afe49), null, "••••") else null,
+                form.profile.takeIf { it.isNotBlank() || form.entity != CrudEntity.Queue }?.let { Diff(tr(R.string.s_profil_669fe), null, it.ifBlank { "default" }) },
+                form.queueTarget.takeIf { it.isNotBlank() }?.let { Diff(tr(R.string.s_target_61ad5), null, it) },
+                form.maxLimit.takeIf { it.isNotBlank() }?.let { Diff(tr(R.string.s_max_limit_up_down_37ab5), null, it) },
             )
             CrudOp.Update -> listOfNotNull(
-                form.name.takeIf { it.isNotBlank() && it != form.target }?.let { Diff("Nama", before?.name, it) },
-                form.profile.takeIf { it.isNotBlank() }?.let { Diff("Profil", before?.profile, it) },
-                form.password.takeIf { it.isNotBlank() }?.let { Diff("Sandi", "(tidak dibaca)", "••••") },
-                form.maxLimit.takeIf { it.isNotBlank() }?.let { Diff("Max-limit (up/down)", before?.maxLimit, it) },
-                form.queueTarget.takeIf { it.isNotBlank() }?.let { Diff("Target", before?.target, it) },
+                form.name.takeIf { it.isNotBlank() && it != form.target }?.let { Diff(tr(R.string.s_nama_79d12), before?.name, it) },
+                form.profile.takeIf { it.isNotBlank() }?.let { Diff(tr(R.string.s_profil_669fe), before?.profile, it) },
+                form.password.takeIf { it.isNotBlank() }?.let { Diff(tr(R.string.s_sandi_afe49), tr(R.string.s_tidak_dibaca_cd6e8), "••••") },
+                form.maxLimit.takeIf { it.isNotBlank() }?.let { Diff(tr(R.string.s_max_limit_up_down_37ab5), before?.maxLimit, it) },
+                form.queueTarget.takeIf { it.isNotBlank() }?.let { Diff(tr(R.string.s_target_61ad5), before?.target, it) },
             )
-            CrudOp.Delete -> listOf(Diff("Status", if (before?.disabled == true) "nonaktif" else "aktif", "nonaktif → dihapus saat OK"))
-            CrudOp.Enable -> listOf(Diff("Status", if (before?.disabled == true) "nonaktif" else "aktif", "aktif"))
-            CrudOp.Disable -> listOf(Diff("Status", if (before?.disabled == true) "nonaktif" else "aktif", "nonaktif"))
-            CrudOp.Batch -> listOf(Diff("User baru", null, "${form.count} (${form.prefix}…)"), Diff("Profil", null, form.profile.ifBlank { "default" }))
+            CrudOp.Delete -> listOf(Diff(tr(R.string.s_status_bae7d), if (before?.disabled == true) "nonaktif" else "aktif", tr(R.string.s_nonaktif_dihapus_saat_ok_1ed0d)))
+            CrudOp.Enable -> listOf(Diff(tr(R.string.s_status_bae7d), if (before?.disabled == true) "nonaktif" else "aktif", "aktif"))
+            CrudOp.Disable -> listOf(Diff(tr(R.string.s_status_bae7d), if (before?.disabled == true) "nonaktif" else "aktif", "nonaktif"))
+            CrudOp.Batch -> listOf(Diff(tr(R.string.s_user_baru_21ab7), null, "${form.count} (${form.prefix}…)"), Diff(tr(R.string.s_profil_669fe), null, form.profile.ifBlank { "default" }))
         }
         val impact = impact(routerId, form, opts)
-        if (r.readOnly) errors["router"] = "${r.name} dalam mode baca saja. Matikan di tab Router untuk mengubah."
+        if (r.readOnly) errors["router"] = tr(R.string.s_dalam_mode_baca_saja_matikan_4fb03, r.name)
         return Preview(id, form, diffs, RouterScripts.preview(form, id), impact, errors, rollback, r.name, label.text, r.readOnly, codes,
             backupReminder = form.op == CrudOp.Batch && form.count >= 50)
     }
 
     private suspend fun impact(routerId: String, f: CrudForm, opts: Options): String = when {
-        f.op == CrudOp.Batch -> "${f.count} user hotspot, dibuat per 25"
+        f.op == CrudOp.Batch -> tr(R.string.s_user_hotspot_dibuat_per_25_c7817, f.count)
         f.entity == CrudEntity.Pppoe && f.op != CrudOp.Create -> {
             val sessions = runCatching { g.repo.pppActive(routerId).count { it.name.equals(f.target, true) } }.getOrDefault(0)
-            "1 akun" + if (sessions > 0) ", terhubung $sessions sesi" + (if (f.op == CrudOp.Delete || f.op == CrudOp.Disable) " (tetap terhubung sampai putus sendiri)" else "") else ""
+            tr(R.string.s_1_akun_5a045) + if (sessions > 0) tr(R.string.s_terhubung_sesi_555bc, sessions) + (if (f.op == CrudOp.Delete || f.op == CrudOp.Disable) tr(R.string.s_tetap_terhubung_sampai_putus_sendiri_3cc76) else "") else ""
         }
-        f.entity == CrudEntity.Queue && f.op == CrudOp.Create -> "1 queue (${opts.rows.size} queue sudah ada; queue baru di urutan akhir)"
+        f.entity == CrudEntity.Queue && f.op == CrudOp.Create -> tr(R.string.s_1_queue_queue_sudah_ada_dacf3, opts.rows.size)
         else -> "1 ${f.entity.label.lowercase()}"
     }
 
@@ -156,10 +159,10 @@ class CrudExecutor(private val g: AppGraph) {
      * [shouldStop] = tombol Batalkan batch.
      */
     suspend fun apply(routerId: String, p: Preview, seconds: Int, safe: Boolean, onProgress: suspend (Int, Int) -> Unit = { _, _ -> }, shouldStop: () -> Boolean = { false }): Outcome {
-        if (!p.canApply) return Outcome.Failed(p.errors.values.firstOrNull() ?: "Tidak bisa diterapkan.")
-        val r = g.db.routers().get(routerId) ?: return Outcome.Failed("Router tidak ditemukan.")
+        if (!p.canApply) return Outcome.Failed(p.errors.values.firstOrNull() ?: tr(R.string.s_tidak_bisa_diterapkan_360bc))
+        val r = g.db.routers().get(routerId) ?: return Outcome.Failed(tr(R.string.s_router_tidak_ditemukan_d7b1e))
         val production = id.smartwimbox.domain.login.RouterLabel.of(r) == id.smartwimbox.domain.login.RouterLabel.Production
-        if (!safe && production && p.rollback.safetyNet) return Outcome.Failed("Router Produksi hanya bisa diubah dengan jaring pengaman.")
+        if (!safe && production && p.rollback.safetyNet) return Outcome.Failed(tr(R.string.s_router_produksi_hanya_bisa_diubah_2aab4))
         val f = p.form
         val now = System.currentTimeMillis()
         val useNet = safe && p.rollback.safetyNet
@@ -167,8 +170,8 @@ class CrudExecutor(private val g: AppGraph) {
         if (useNet) {
             // 1) jam router → 2) pasang jadwal → 3) baca ulang. Gagal = tidak ada perubahan.
             val clock = runCatching { DeadMan.parseClock(g.repo.terminal(routerId, "/system clock print", 15_000)) }.getOrNull()
-                ?: return Outcome.Failed("Jam router tidak terbaca. Jaring pengaman tidak bisa dipasang; tidak ada yang diubah.")
-            val install = runCatching { DeadMan.install(p.id, clock, seconds, p.rollback.commands) }.getOrElse { return Outcome.Failed("Perintah pembatalan tidak sah: ${it.message}") }
+                ?: return Outcome.Failed(tr(R.string.s_jam_router_tidak_terbaca_jaring_2c432))
+            val install = runCatching { DeadMan.install(p.id, clock, seconds, p.rollback.commands) }.getOrElse { return Outcome.Failed(tr(R.string.s_perintah_pembatalan_tidak_sah_7e89c, it.message)) }
             val out = runCatching { g.repo.terminal(routerId, install, 15_000) }.getOrElse { return Outcome.Failed("Gagal memasang jadwal pembatalan; tidak ada yang diubah.") }
             val n = runCatching { DeadMan.parseCount(g.repo.terminal(routerId, DeadMan.count(p.id), 10_000)) }.getOrNull()
             if (n != 1) {
@@ -199,7 +202,7 @@ class CrudExecutor(private val g: AppGraph) {
             return Outcome.Failed(result.text)
         }
         g.repo.invalidate(routerId)
-        val verified = runCatching { verify(routerId, f) }.getOrElse { "Baca ulang gagal: ${it.message}" }
+        val verified = runCatching { verify(routerId, f) }.getOrElse { tr(R.string.s_baca_ulang_gagal_2d997, it.message) }
         g.db.actions().insert(audit.copy(status = "ok", resultMessage = verified, executedAt = System.currentTimeMillis(), expiresAt = if (useNet) deadline else null))
         val codes = (result as? WriteOk)?.codes ?: emptyList()
         if (!useNet) {
@@ -216,7 +219,7 @@ class CrudExecutor(private val g: AppGraph) {
     private fun WriteResult.text(): String? = when (this) {
         is WriteResult.Ok -> null
         is WriteResult.Err -> message
-        WriteResult.Timeout -> "Router tidak menjawab perintah tulis."
+        WriteResult.Timeout -> tr(R.string.s_router_tidak_menjawab_perintah_tulis_b037f)
     }
 
     private suspend fun write(routerId: String, p: Preview, onProgress: suspend (Int, Int) -> Unit, shouldStop: () -> Boolean): WriteResultX {
@@ -229,30 +232,30 @@ class CrudExecutor(private val g: AppGraph) {
         val res: WriteResult = when (f.entity) {
             CrudEntity.Pppoe -> when (f.op) {
                 CrudOp.Create -> w("crud_add") { it.addPppSecretResult(PppSecretInput(name = f.name, password = f.password, service = 3, profileId = pppProfile, comment = tag)) }
-                CrudOp.Update -> { val row = rowOf(f.target) ?: return WriteFail("Entri tidak ditemukan.")
+                CrudOp.Update -> { val row = rowOf(f.target) ?: return WriteFail(tr(R.string.s_entri_tidak_ditemukan_1f853))
                     w("crud_set") { it.setPppSecretResult(row.id, PppSecretInput(name = f.name.takeIf { n -> n.isNotBlank() && n != f.target }, password = f.password.ifBlank { null },
                         profileId = f.profile.takeIf { p2 -> p2.isNotBlank() }?.let { pppProfile })) } }
-                CrudOp.Delete, CrudOp.Disable -> { val row = rowOf(f.target) ?: return WriteFail("Entri tidak ditemukan."); w("crud_disable") { it.setPppSecretResult(row.id, PppSecretInput(disabled = true)) } }
-                CrudOp.Enable -> { val row = rowOf(f.target) ?: return WriteFail("Entri tidak ditemukan."); w("crud_enable") { it.setPppSecretResult(row.id, PppSecretInput(disabled = false)) } }
-                CrudOp.Batch -> return WriteFail("Batch hanya untuk hotspot.")
+                CrudOp.Delete, CrudOp.Disable -> { val row = rowOf(f.target) ?: return WriteFail(tr(R.string.s_entri_tidak_ditemukan_1f853)); w("crud_disable") { it.setPppSecretResult(row.id, PppSecretInput(disabled = true)) } }
+                CrudOp.Enable -> { val row = rowOf(f.target) ?: return WriteFail(tr(R.string.s_entri_tidak_ditemukan_1f853)); w("crud_enable") { it.setPppSecretResult(row.id, PppSecretInput(disabled = false)) } }
+                CrudOp.Batch -> return WriteFail(tr(R.string.s_batch_hanya_untuk_hotspot_122a3))
             }
             CrudEntity.Queue -> {
                 val rate = CrudValidator.parseRate(f.maxLimit)
                 when (f.op) {
                     CrudOp.Create -> w("crud_add") { it.addQueueResult(QueueInput(name = f.name, target = f.queueTarget.let { t -> if ('/' in t) t else "$t/32" }, upMaxBps = rate?.first, downMaxBps = rate?.second, comment = tag)) }
-                    CrudOp.Update -> { val row = rowOf(f.target) ?: return WriteFail("Entri tidak ditemukan.")
+                    CrudOp.Update -> { val row = rowOf(f.target) ?: return WriteFail(tr(R.string.s_entri_tidak_ditemukan_1f853))
                         w("crud_set") { it.setQueueResult(row.id, QueueInput(name = f.name.takeIf { n -> n.isNotBlank() && n != f.target }, target = f.queueTarget.ifBlank { null }, upMaxBps = rate?.first, downMaxBps = rate?.second)) } }
-                    CrudOp.Delete, CrudOp.Disable -> { val row = rowOf(f.target) ?: return WriteFail("Entri tidak ditemukan."); w("crud_disable") { it.setQueueResult(row.id, QueueInput(disabled = true)) } }
-                    CrudOp.Enable -> { val row = rowOf(f.target) ?: return WriteFail("Entri tidak ditemukan."); w("crud_enable") { it.setQueueResult(row.id, QueueInput(disabled = false)) } }
-                    CrudOp.Batch -> return WriteFail("Batch hanya untuk hotspot.")
+                    CrudOp.Delete, CrudOp.Disable -> { val row = rowOf(f.target) ?: return WriteFail(tr(R.string.s_entri_tidak_ditemukan_1f853)); w("crud_disable") { it.setQueueResult(row.id, QueueInput(disabled = true)) } }
+                    CrudOp.Enable -> { val row = rowOf(f.target) ?: return WriteFail(tr(R.string.s_entri_tidak_ditemukan_1f853)); w("crud_enable") { it.setQueueResult(row.id, QueueInput(disabled = false)) } }
+                    CrudOp.Batch -> return WriteFail(tr(R.string.s_batch_hanya_untuk_hotspot_122a3))
                 }
             }
             CrudEntity.Hotspot -> when (f.op) {
                 CrudOp.Create -> w("crud_add") { it.addHsUserResult(HsUserInput(name = f.name, password = f.password, profileId = hsProfile, limitUptimeSec = CrudValidator.uptimeSec(f.limitUptime), comment = tag)) }
-                CrudOp.Update -> { val row = rowOf(f.target) ?: return WriteFail("Entri tidak ditemukan.")
+                CrudOp.Update -> { val row = rowOf(f.target) ?: return WriteFail(tr(R.string.s_entri_tidak_ditemukan_1f853))
                     w("crud_set") { it.setHsUserResult(row.id, HsUserInput(name = f.name.takeIf { n -> n.isNotBlank() && n != f.target }, password = f.password.ifBlank { null }, profileId = f.profile.takeIf { p2 -> p2.isNotBlank() }?.let { hsProfile })) } }
-                CrudOp.Delete, CrudOp.Disable -> { val row = rowOf(f.target) ?: return WriteFail("Entri tidak ditemukan."); w("crud_disable") { it.setHsUserResult(row.id, HsUserInput(disabled = true)) } }
-                CrudOp.Enable -> { val row = rowOf(f.target) ?: return WriteFail("Entri tidak ditemukan."); w("crud_enable") { it.setHsUserResult(row.id, HsUserInput(disabled = false)) } }
+                CrudOp.Delete, CrudOp.Disable -> { val row = rowOf(f.target) ?: return WriteFail(tr(R.string.s_entri_tidak_ditemukan_1f853)); w("crud_disable") { it.setHsUserResult(row.id, HsUserInput(disabled = true)) } }
+                CrudOp.Enable -> { val row = rowOf(f.target) ?: return WriteFail(tr(R.string.s_entri_tidak_ditemukan_1f853)); w("crud_enable") { it.setHsUserResult(row.id, HsUserInput(disabled = false)) } }
                 CrudOp.Batch -> return batch(routerId, p, tag, hsProfile, onProgress, shouldStop)
             }
         }
@@ -265,9 +268,9 @@ class CrudExecutor(private val g: AppGraph) {
         val codes = p.codes
         var done = 0
         for (chunk in codes.chunked(25)) {
-            if (shouldStop()) return WriteFail("Dibatalkan setelah $done dari ${codes.size}; yang sudah dibuat dihapus.")
+            if (shouldStop()) return WriteFail(tr(R.string.s_dibatalkan_setelah_dari_yang_sudah_7e23d, done, codes.size))
             val cpu = runCatching { g.repo.systemInfo(routerId).cpuLoad }.getOrNull()
-            if (cpu != null && cpu > 85) return WriteFail("CPU router $cpu % (> 85 %). Dihentikan setelah $done dari ${codes.size}; yang sudah dibuat dihapus.")
+            if (cpu != null && cpu > 85) return WriteFail(tr(R.string.s_cpu_router_85_dihentikan_setelah_8c562, cpu, done, codes.size))
             val err = g.repo.pool.use(routerId, 30_000, "crud_batch", heavy = true) { s ->
                 for (c in chunk) {
                     val r = s.addHsUserResult(HsUserInput(name = c.user, password = c.password, profileId = profileId, limitUptimeSec = CrudValidator.uptimeSec(f.limitUptime), comment = tag))
@@ -275,7 +278,7 @@ class CrudExecutor(private val g: AppGraph) {
                 }
                 null
             }
-            if (err != null) return WriteFail("$err (setelah $done dari ${codes.size}).")
+            if (err != null) return WriteFail(tr(R.string.s_setelah_dari_1625e, err, done, codes.size))
             done += chunk.size
             onProgress(done, codes.size)
         }
@@ -286,11 +289,11 @@ class CrudExecutor(private val g: AppGraph) {
     private suspend fun verify(routerId: String, f: CrudForm): String {
         val rows = options(routerId, f.entity).rows
         return when (f.op) {
-            CrudOp.Create -> rows.firstOrNull { it.name == f.name }?.let { "Terbaca di router: ${it.name}" + (it.profile?.let { p -> " · profil $p" } ?: "") + (it.maxLimit?.let { m -> " · $m" } ?: "") } ?: "PERINGATAN: entri belum terbaca di router."
+            CrudOp.Create -> rows.firstOrNull { it.name == f.name }?.let { tr(R.string.s_terbaca_di_router_28c68, it.name) + (it.profile?.let { p -> tr(R.string.s_profil_183cd, p) } ?: "") + (it.maxLimit?.let { m -> " · $m" } ?: "") } ?: tr(R.string.s_peringatan_entri_belum_terbaca_di_fc91f)
             CrudOp.Batch -> "${rows.count { it.comment?.contains("sw:") == true && it.name.startsWith(f.prefix) }} user batch terbaca di router."
-            CrudOp.Update -> rows.firstOrNull { it.name == f.name.ifBlank { f.target } || it.name == f.target }?.let { "Terbaca: ${it.name}" + (it.profile?.let { p -> " · profil $p" } ?: "") + (it.maxLimit?.let { m -> " · $m" } ?: "") } ?: "PERINGATAN: entri tidak terbaca."
-            CrudOp.Delete, CrudOp.Disable -> rows.firstOrNull { it.name.equals(f.target, true) }?.let { if (it.disabled) "Terbaca: ${it.name} nonaktif." else "PERINGATAN: ${it.name} masih aktif." } ?: "Entri tidak ada."
-            CrudOp.Enable -> rows.firstOrNull { it.name.equals(f.target, true) }?.let { if (!it.disabled) "Terbaca: ${it.name} aktif." else "PERINGATAN: masih nonaktif." } ?: "Entri tidak ada."
+            CrudOp.Update -> rows.firstOrNull { it.name == f.name.ifBlank { f.target } || it.name == f.target }?.let { tr(R.string.s_terbaca_95209, it.name) + (it.profile?.let { p -> tr(R.string.s_profil_183cd, p) } ?: "") + (it.maxLimit?.let { m -> " · $m" } ?: "") } ?: tr(R.string.s_peringatan_entri_tidak_terbaca_2f797)
+            CrudOp.Delete, CrudOp.Disable -> rows.firstOrNull { it.name.equals(f.target, true) }?.let { if (it.disabled) tr(R.string.s_terbaca_nonaktif_b3e00, it.name) else tr(R.string.s_peringatan_masih_aktif_097e7, it.name) } ?: tr(R.string.s_entri_tidak_ada_42b18)
+            CrudOp.Enable -> rows.firstOrNull { it.name.equals(f.target, true) }?.let { if (!it.disabled) tr(R.string.s_terbaca_aktif_1279d, it.name) else tr(R.string.s_peringatan_masih_nonaktif_6abdb) } ?: tr(R.string.s_entri_tidak_ada_42b18)
         }
     }
 
@@ -298,8 +301,8 @@ class CrudExecutor(private val g: AppGraph) {
 
     /** OK, permanenkan: hapus jadwal lalu verifikasi terhapus. Delete baru dihapus permanen di sini. */
     suspend fun confirm(actionId: String): Result<String> = runCatching {
-        val a = g.db.safeActions().get(actionId) ?: error("Aksi tidak ditemukan.")
-        if (a.status != "armed") error(if (a.status == "confirmed") "Sudah dipermanenkan." else "Aksi sudah dibatalkan.")
+        val a = g.db.safeActions().get(actionId) ?: error(tr(R.string.s_aksi_tidak_ditemukan_57a02))
+        if (a.status != "armed") error(if (a.status == "confirmed") tr(R.string.s_sudah_dipermanenkan_b7eda) else tr(R.string.s_aksi_sudah_dibatalkan_c59b2))
         // Delete: jenis dan target dari audit (tanpa sandi), supaya OK dari notifikasi juga menghapus permanen.
         val form = g.db.actions().get(actionId)?.let { au ->
             val parts = au.type.split('_')
@@ -307,19 +310,19 @@ class CrudExecutor(private val g: AppGraph) {
             val op = CrudOp.entries.firstOrNull { it.name.equals(parts.getOrNull(2), true) }
             if (ent != null && op != null) CrudForm(ent, op, target = au.target) else null
         }
-        if (System.currentTimeMillis() > a.deadlineAt + 2_000) error("Waktu sudah habis; router sudah membatalkan perubahan.")
+        if (System.currentTimeMillis() > a.deadlineAt + 2_000) error(tr(R.string.s_waktu_sudah_habis_router_sudah_5a71c))
         g.repo.terminal(a.routerId, DeadMan.remove(actionId), 15_000)
         val n = DeadMan.parseCount(g.repo.terminal(a.routerId, DeadMan.count(actionId), 10_000))
-        if (n != 0) error("Jadwal pembatalan masih ada di router. Coba lagi sebelum waktu habis.")
+        if (n != 0) error(tr(R.string.s_jadwal_pembatalan_masih_ada_di_168f1))
         if (form?.op == CrudOp.Delete) finalizeDelete(a.routerId, form)
         // Mode Script: baris remove dijalankan sebagai disable; hapus permanen baru sekarang.
         if (a.kind == "script") a.detail.lines().filter { it.isNotBlank() }.forEach { line ->
             val out = g.repo.terminal(a.routerId, line, 20_000)
-            id.smartwimbox.domain.script.ScriptAnalyzer.outputError(out)?.let { e -> error("Hapus permanen gagal ($line): $e. Jadwal sudah dihapus; entri tetap nonaktif.") }
+            id.smartwimbox.domain.script.ScriptAnalyzer.outputError(out)?.let { e -> error(tr(R.string.s_hapus_permanen_gagal_jadwal_sudah_6aa18, line, e)) }
         }
         g.db.safeActions().upsert(a.copy(status = "confirmed", resolvedAt = System.currentTimeMillis()))
-        g.db.actions().get(actionId)?.let { g.db.actions().insert(it.copy(expiresAt = null, resultMessage = it.resultMessage + " · OK dipermanenkan")) }
-        "Perubahan dipermanenkan. Jadwal ${DeadMan.name(actionId)} sudah dihapus."
+        g.db.actions().get(actionId)?.let { g.db.actions().insert(it.copy(expiresAt = null, resultMessage = it.resultMessage + tr(R.string.s_ok_dipermanenkan_36c67))) }
+        tr(R.string.s_perubahan_dipermanenkan_jadwal_sudah_dih_1142c, DeadMan.name(actionId))
     }
 
     private suspend fun finalizeDelete(routerId: String, f: CrudForm) {
@@ -331,15 +334,15 @@ class CrudExecutor(private val g: AppGraph) {
                 CrudEntity.Hotspot -> s.removeHsUserResult(row.id)
             }
         }
-        r.text()?.let { error("Hapus permanen gagal: $it") }
+        r.text()?.let { error(tr(R.string.s_hapus_permanen_gagal_11c5e, it)) }
         g.repo.invalidate(routerId)
     }
 
     /** Urungkan sekarang: jalankan perintah pembatalan (sama dengan isi jadwal), lalu hapus jadwal. */
     suspend fun undoNow(actionId: String): Result<String> = runCatching {
-        val a = g.db.safeActions().get(actionId) ?: error("Aksi tidak ditemukan.")
+        val a = g.db.safeActions().get(actionId) ?: error(tr(R.string.s_aksi_tidak_ditemukan_57a02))
         rollbackNow(a.routerId, actionId)
-        "Perubahan dibatalkan."
+        tr(R.string.s_perubahan_dibatalkan_a20d6)
     }
 
     private suspend fun rollbackNow(routerId: String, actionId: String) {
@@ -362,7 +365,7 @@ class CrudExecutor(private val g: AppGraph) {
         val armed = g.db.safeActions().armed(routerId)
         val onRouter = names.map { it.removePrefix(DeadMan.PREFIX) }.toSet()
         armed.filter { it.id !in onRouter && it.deadlineAt < now }.forEach {
-            g.db.safeActions().upsert(it.copy(status = "rolledback", resolvedAt = now, detail = "Waktu habis; router membatalkan sendiri."))
+            g.db.safeActions().upsert(it.copy(status = "rolledback", resolvedAt = now, detail = tr(R.string.s_waktu_habis_router_membatalkan_sendiri_1d652)))
             g.db.actions().markUndone(it.id, now)
         }
         val resolved = onRouter.filter { id -> g.db.safeActions().get(id)?.status in setOf("confirmed", "rolledback", "failed") }.toSet()

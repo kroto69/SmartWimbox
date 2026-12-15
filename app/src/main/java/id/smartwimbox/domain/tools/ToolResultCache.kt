@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.tools
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import com.openui.compose.OpenUIToolProvider
 import com.openui.lang.OpenUIValue
 import id.smartwimbox.data.db.ToolCacheDao
@@ -76,7 +79,7 @@ class CachingToolProvider(
             id.smartwimbox.data.router.RouterPerf.record("tool:$name:paused", 0.0)
             val key = QuerySeed.key(name, args.toJson())
             val hit = if (rid != null && key != null) cache.get(rid, key) else null
-            return hit?.let { OpenUIValue.fromJson(it) } ?: TimedToolProvider.errorValue(name, "Dijeda saat app di latar belakang.")
+            return hit?.let { OpenUIValue.fromJson(it) } ?: TimedToolProvider.errorValue(name, tr(R.string.s_dijeda_saat_app_di_latar_693b3))
         }
         val v = inner.call(name, args)
         // Hasil galat/timeout tidak dijadikan isi awal berikutnya (kartu akan dibuka lagi dengan data terakhir yang sah).

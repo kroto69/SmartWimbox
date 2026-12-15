@@ -101,6 +101,31 @@ class InteractiveAgentTest {
         assertEquals("z", sc.run("ping|r|g") { n.incrementAndGet(); "z" })
     }
 
+    @Test fun toolStartsWhileModelIsStillStreaming() = runBlocking {
+        var streamEnd = 0L; var toolStart = 0L
+        val client = object : LlmClient {
+            var n = 0
+            override fun stream(system: String, messages: List<LlmMessage>, maxTokens: Int, context: String): Flow<LlmEvent> = flow { }
+            override fun turn(r: TurnRequest): Flow<TurnEvent> = flow {
+                n++
+                if (n == 1) {
+                    emit(TurnEvent.Call(plan)); emit(TurnEvent.Call(ToolCall("a", "check_dns", """{"hosts":["facebook.com"]}""")))
+                    delay(300) // model masih menulis panggilan lain
+                    streamEnd = System.currentTimeMillis()
+                } else emit(TurnEvent.Text("root = Answer([])"))
+            }
+            override suspend fun listModels() = emptyList<String>()
+        }
+        val res = AgentLoop(LlmGate(), AgentToolSpecs.all, { c ->
+            if (c.name == "check_dns") { toolStart = System.currentTimeMillis(); delay(50) }
+            ToolOutcome("{}", if (c.name == "declare_plan") "Cek WA error" else "ok", true)
+        }).run(client, "sys", null, listOf(AgentMsg.User("wa error")), "", "chat")
+        assertTrue(toolStart in 1 until streamEnd, "tool mulai ${streamEnd - toolStart} ms sebelum stream selesai")
+        assertEquals("Cek WA error", res.trace.intent)
+        assertEquals(1, res.trace.steps.count { it.name == "check_dns" }, "langkah tidak dobel: ${res.trace.steps}")
+        assertEquals(3, AgentLoop.MAX_ROUNDS)
+    }
+
     // ---------- Dedup ----------
 
     @Test fun duplicateToolCallsRunOnce() = runBlocking {
@@ -193,5 +218,16 @@ class InteractiveAgentTest {
         for (k in listOf("VerdictHero", "DiagnosisChecklist", "ActionRow", "PingPanel", "DnsCheck", "@Run(pg)", "ChoiceChips")) assertTrue(k in ex, k)
         // Semua contoh registry valid terhadap spesifikasi library.
         CapabilityRegistry.all.forEach { c -> assertTrue(OpenUIValidator.check(c.example).ok, "${c.id}: ${OpenUIValidator.check(c.example).errors}") }
+    }
+
+    /** T3/T6: 8 kasus interaktif, ≥ 3 English dan ≥ 5 Indonesia; jawaban diagnosis punya aksi + elemen yang bisa diketuk. */
+    @Test fun fewShotExamplesAreInteractiveAndBilingual() {
+        val blocks = java.io.File("../prompts/examples.md").readText().split(Regex("""(?m)^---\s*$""")).map { it.trim() }.filter { it.isNotBlank() }
+        val en = blocks.count { it.startsWith("# User:") }
+        val id = blocks.count { it.startsWith("# Pengguna:") }
+        assertTrue(blocks.size >= 8, "${blocks.size} contoh"); assertTrue(en >= 3, "English $en"); assertTrue(id >= 5, "Indonesia $id")
+        val interactive = listOf("ActionRow(", "Action([@Run(", "InterfaceList(", "PingPanel(", "DnsCheck(", "DiagnosisChecklist(", "LiveMetric(", "MiniTrend(", "feature: ")
+        for (b in blocks.filter { "VerdictHero(" in it }) assertTrue(interactive.count { it in b } >= 2, "contoh vonis kurang interaktif:\n$b")
+        assertFalse(blocks.any { "DashboardPreview(" in it || "TrendChart(" in it }, "contoh bergaya laporan sudah dihapus")
     }
 }

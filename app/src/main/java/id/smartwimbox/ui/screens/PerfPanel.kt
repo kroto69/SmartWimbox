@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.screens
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
@@ -63,19 +66,19 @@ fun RouterPerfPanel(vm: AppViewModel) {
                 RouterPerf.reset()
                 running = "login"
                 pool.use(r.id, op = "bench") { RouterReads.identity(it) }
-                running = "request ringan 30×"
+                running = tr(R.string.s_request_ringan_30_b03fc)
                 repeat(30) { pool.use(r.id, op = "bench") { RouterReads.identity(it) } }
                 running = "/system resource 30×"
                 repeat(30) { pool.use(r.id, op = "bench") { RouterReads.systemInfo(it) } }
-                running = "PPP aktif 10×"
+                running = tr(R.string.s_ppp_aktif_10_99855)
                 repeat(10) { pool.use(r.id, 30_000, op = "bench") { RouterReads.pppActive(it) } }
-                running = "interface 10×"
+                running = tr(R.string.s_interface_10_2e006)
                 repeat(10) { pool.use(r.id, 15_000, op = "bench") { RouterReads.interfaceRows(it) } }
-                running = "log 5×"
+                running = tr(R.string.s_log_5_301f2)
                 repeat(5) { pool.use(r.id, 15_000, op = "bench") { RouterReads.logs(it) } }
-                vm.toast.value = Toast("Uji kecepatan selesai.")
+                vm.toast.value = Toast(tr(R.string.s_uji_kecepatan_selesai_92e24))
             } catch (e: Exception) {
-                vm.toast.value = Toast("Uji kecepatan berhenti: ${(e as? id.smartwimbox.data.router.RouterError)?.userText ?: e.javaClass.simpleName}", ok = false)
+                vm.toast.value = Toast(tr(R.string.s_uji_kecepatan_berhenti_f9416, (e as? id.smartwimbox.data.router.RouterError)?.userText ?: e.javaClass.simpleName), ok = false)
             } finally {
                 running = null
                 table = withContext(Dispatchers.Default) { RouterPerf.table("HP") }
@@ -85,18 +88,18 @@ fun RouterPerfPanel(vm: AppViewModel) {
 
     Module("DIAGNOSTIK KONEKSI", source = "SW_PERF · hanya angka", footer = {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SwButton(if (running != null) "Berjalan…" else "Uji kecepatan", { bench() }, small = true, enabled = running == null && active != null, loading = running != null)
-            SwButton("Salin angka", {
+            SwButton(if (running != null) tr(R.string.s_berjalan_3edcd) else tr(R.string.s_uji_kecepatan_8559d), { bench() }, small = true, enabled = running == null && active != null, loading = running != null)
+            SwButton(tr(R.string.s_salin_angka_f8141), {
                 (ctx.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager).setPrimaryClip(ClipData.newPlainText("SW_PERF", table))
-                vm.toast.value = Toast("Angka disalin.")
+                vm.toast.value = Toast(tr(R.string.s_angka_disalin_62e5e))
             }, small = true)
             SwButton("Reset", { RouterPerf.reset(); table = RouterPerf.table("HP") }, small = true, enabled = running == null)
         }
     }) {
         Column(Modifier.padding(vertical = 8.dp)) {
-            running?.let { Text("Mengukur: $it", style = SwType.small, color = c.ink2) }
+            running?.let { Text(tr(R.string.s_mengukur_d0142, it), style = SwType.small, color = c.ink2) }
             Text(
-                table.ifBlank { "Belum ada angka." }, style = SwType.monoSmall, color = c.ink,
+                table.ifBlank { tr(R.string.s_belum_ada_angka_8f83d) }, style = SwType.monoSmall, color = c.ink,
                 modifier = Modifier.horizontalScroll(rememberScrollState()).padding(top = 4.dp),
             )
         }

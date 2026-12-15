@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.components
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import com.openui.annotations.OpenUIComponent
@@ -15,5 +18,5 @@ import com.openui.annotations.OpenUIComponent
 @Composable
 fun FeatureButton(feature: String, label: String, value: String = "", modifier: Modifier = Modifier) {
     val host = LocalSwHost.current
-    SwButton(label.ifBlank { "Buka" }, { host.feature(feature, value) }, modifier, kind = BtnKind.Primary, small = true)
+    SwButton(label.ifBlank { tr(R.string.s_buka_a82a3) }, { host.feature(feature, value) }, modifier, kind = BtnKind.Primary, small = true)
 }

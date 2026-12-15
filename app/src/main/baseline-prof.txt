@@ -1,0 +1,11 @@
+# T4 (ADR-025): Baseline Profile tulisan tangan (wildcard) untuk jalur panas: start, Login, Pantau, Tanya,
+# renderer OpenUI. Dipasang ProfileInstaller saat instal/pertama buka. Ganti dengan profil hasil rekam
+# (Macrobenchmark BaselineProfileRule) begitu ada perangkat uji.
+HSPLid/smartwimbox/MainActivity;->**(**)**
+HSPLid/smartwimbox/ui/**;->**(**)**
+HSPLid/smartwimbox/domain/datahub/**;->**(**)**
+HSPLid/smartwimbox/domain/chat/**;->**(**)**
+HSPLid/smartwimbox/data/router/**;->**(**)**
+HSPLcom/openui/**;->**(**)**
+Lid/smartwimbox/**;
+Lcom/openui/**;

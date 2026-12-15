@@ -98,7 +98,8 @@ class RouterRepository(val pool: SessionPool, private val credsFor: suspend (Str
 
     suspend fun systemInfo(id: String): SystemInfo = read(id, "sys", 1_000) { RouterReads.systemInfo(it) }
     suspend fun health(id: String): List<SystemHealthSensor> = read(id, "health", 10_000) { s -> RouterPerf.time("read:health", { it.size }) { runCatching { s.getSystemHealth() }.getOrDefault(emptyList()) } }
-    suspend fun pppActive(id: String): List<PppActive> = read(id, "active", PPP_ACTIVE_TTL_MS, 12_000, heavy = true) { RouterReads.pppActive(it) }
+    suspend fun pppActive(id: String): List<PppActive> =
+        gateway?.rows(id, RouterGateway.Live.PppActive)?.second?.mapNotNull { tik.foundation.winbox.parsePppActiveRow(it) } ?: read(id, "active", PPP_ACTIVE_TTL_MS, 12_000, heavy = true) { RouterReads.pppActive(it) }
     /**
      * /ppp secret TANPA password (parser [SecretLiteParser]). Nama profile di-resolve dari tabel profile
      * (parser Wimb0x tidak mengisinya, sehingga sebelumnya semua secret tampil "tanpa batas profile").
@@ -119,8 +120,10 @@ class RouterRepository(val pool: SessionPool, private val credsFor: suspend (Str
      * Snapshot tabel interface + sesi PPP dengan rate. Rate dari router bila ada; jika tidak,
      * dari selisih bytes terhadap snapshot sebelumnya (≤ 60 dtk), atau sampel kedua 2 dtk kemudian.
      */
-    suspend fun ifaceSnapshot(id: String, maxAgeMs: Long = 5_000): IfaceSnapshot =
-        cached("$id|iface", maxAgeMs) {
+    suspend fun ifaceSnapshot(id: String, maxAgeMs: Long = 5_000): IfaceSnapshot {
+        // ADR-023: tabel interface dari jalur push (tanpa panggilan router) bila sedang dipantau.
+        gateway?.rows(id, RouterGateway.Live.Interface)?.let { (at, rows) -> return liveSnapshot(id, at, rows) }
+        return cached("$id|iface", maxAgeMs) {
             snapshotLock.getOrPut(id) { Mutex() }.withLock {
                 var snap = readSnapshot(id)
                 if (rateCalc.needsSecondSample(id, snap)) {
@@ -130,6 +133,18 @@ class RouterRepository(val pool: SessionPool, private val credsFor: suspend (Str
                 snap
             }
         }
+    }
+
+    /** Jalur push terpasang untuk router ini (diisi AppGraph). Null = selalu lewat sesi baca. */
+    @Volatile var gateway: RouterGateway? = null
+    private val liveSnaps = ConcurrentHashMap<String, IfaceSnapshot>()
+
+    private fun liveSnapshot(id: String, at: Long, rows: List<tik.foundation.winbox.M2Message>): IfaceSnapshot {
+        liveSnaps[id]?.takeIf { it.at == at }?.let { return it }
+        val infos = rows.mapNotNull { parseInterfaceRow(it) }
+        val sessions = rows.mapNotNull { parsePppSessionRow(it) }
+        return rateCalc.apply(id, at, infos, sessions).also { liveSnaps[id] = it; cache["$id|iface"] = Cached(at, it) }
+    }
 
     private suspend fun readSnapshot(id: String): IfaceSnapshot {
         val rows = pool.use(id, 15_000, "interface") { RouterReads.interfaceRows(it) }

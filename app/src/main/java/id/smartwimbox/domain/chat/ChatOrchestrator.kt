@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.chat
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.AppGraph
 import id.smartwimbox.data.db.ChatMessageEntity
 import id.smartwimbox.data.db.ChatThreadEntity
@@ -26,9 +29,9 @@ data class Streaming(
     val code: String = "",
 ) {
     val status: String get() = when {
-        trace != null && code.isBlank() && trace.steps.any { it.status == "run" } -> "Membaca router…"
-        trace != null && code.isBlank() -> "Merencanakan…"
-        stage == 0 -> "Menghubungi model…"; stage == 1 -> "Menyusun tampilan…"; else -> "Mengambil data router…"
+        trace != null && code.isBlank() && trace.steps.any { it.status == "run" } -> tr(R.string.s_membaca_router_c03af)
+        trace != null && code.isBlank() -> tr(R.string.s_merencanakan_e2908)
+        stage == 0 -> tr(R.string.s_menghubungi_model_3d23a); stage == 1 -> tr(R.string.s_menyusun_tampilan_f3a5c); else -> tr(R.string.s_mengambil_data_router_f7730)
     }
 }
 
@@ -129,6 +132,7 @@ class ChatOrchestrator(private val g: AppGraph) {
         if (clean.isEmpty()) return
         // ADR-022: cegah kirim ganda (debounce 500 ms; teks sama tidak dikirim lagi selama masih berjalan).
         if (!sendGuard.allow(clean, job?.isActive == true)) return
+        sentAt = System.currentTimeMillis()
         job?.cancel()
         job = g.scope.launch {
             val tid = ensureThread(router.id, threadId, clean)
@@ -148,7 +152,7 @@ class ChatOrchestrator(private val g: AppGraph) {
             g.chatDao().upsertMessage(ChatMessageEntity(UUID.randomUUID().toString(), tid, router.id, "user", clean, createdAt = now, actionJson = action?.toJson().orEmpty()))
             g.chatDao().thread(tid)?.let { g.chatDao().upsertThread(it.copy(updatedAt = now)) }
             val model = g.prefs.modelNow()
-            if (g.llmClient() == null) { basicAnswer(router, tid, clean, AiErrorInfo("Config", null, "Model AI belum diatur.", question = clean)); return@launch }
+            if (g.llmClient() == null) { basicAnswer(router, tid, clean, AiErrorInfo("Config", null, tr(R.string.s_model_ai_belum_diatur_ab20d), question = clean)); return@launch }
             if (model.toolsOk == false) runLlm(router, tid, clean, repairOf = null, legacyNote = true)
             else runAgent(router, tid, clean, action, origin)
         }
@@ -157,6 +161,9 @@ class ChatOrchestrator(private val g: AppGraph) {
     // ---------------- Agent (ADR-019) ----------------
 
     private val sendGuard = SendGuard()
+    /** T4: jam ketukan kirim terakhir, dasar anggaran waktu (panel < 100 ms, Maksud < 1,5 dtk, kartu < 3 dtk, lengkap < 6 dtk). */
+    @Volatile private var sentAt = 0L
+    private fun perf(stage: String) { if (sentAt > 0) id.smartwimbox.data.router.RouterPerf.record(stage, (System.currentTimeMillis() - sentAt).toDouble()) }
     private val aliasVaults = java.util.concurrent.ConcurrentHashMap<String, id.smartwimbox.domain.agent.AliasVault>()
     fun aliases(threadId: String, strict: Boolean) = aliasVaults.getOrPut(threadId) { id.smartwimbox.domain.agent.AliasVault() }.also { it.strict = strict }
 
@@ -175,8 +182,11 @@ class ChatOrchestrator(private val g: AppGraph) {
 
     private suspend fun learningBlock(question: String, names: Collection<String>): String? {
         val dao = g.db.agentMemory()
-        val ex = dao.all("example").map { id.smartwimbox.domain.agent.AgentLearning.Item(it.question, it.content) }
-        val le = dao.all("lesson").map { id.smartwimbox.domain.agent.AgentLearning.Item(it.question, it.content) }
+        // T6: contoh/pelajaran berbahasa sama dengan pertanyaan didahulukan (yang lain tetap boleh dipakai).
+        val qLang = id.smartwimbox.i18n.LangDetect.detect(question)
+        fun sameFirst(l: List<id.smartwimbox.data.db.AgentMemoryEntity>) = l.sortedBy { if (qLang.isBlank() || it.lang.isBlank() || it.lang == qLang) 0 else 1 }
+        val ex = sameFirst(dao.all("example")).map { id.smartwimbox.domain.agent.AgentLearning.Item(it.question, it.content) }
+        val le = sameFirst(dao.all("lesson")).map { id.smartwimbox.domain.agent.AgentLearning.Item(it.question, it.content) }
         return id.smartwimbox.domain.agent.AgentLearning.contextBlock(question, ex, le, names)
     }
 
@@ -199,14 +209,20 @@ class ChatOrchestrator(private val g: AppGraph) {
         val ctx = id.smartwimbox.domain.agent.RunCtx(router, aliases, memory)
         val context = listOfNotNull(
             context(router),
+            // T6: bahasa jawaban di konteks dinamis, BUKAN di system prompt (system prompt tetap identik → cache).
+            id.smartwimbox.i18n.LangDetect.contextLine(prefs.aiLang, clean, id.smartwimbox.i18n.L10n.lang.value),
             memory.contextLine(aliases::alias),
             learningBlock(clean, listOfNotNull(memory.client)),
         ).joinToString("\n\n")
         val loop = id.smartwimbox.domain.agent.AgentLoop(g.gate, id.smartwimbox.domain.agent.AgentToolSpecs.all, { call -> g.agentTools.run(call, ctx) })
         var trace: id.smartwimbox.domain.agent.AgentTrace? = null
         _streaming.value = Streaming(msgId, tid, "", trace = id.smartwimbox.domain.agent.AgentTrace())
+        perf("agent_panel")
+        var intentSeen = false
+        var firstCardAt = 0L
         val buf = StreamBuffer(STREAM_FRAME_MS) { code ->
             val src = stripFences(code)
+            if (firstCardAt == 0L && id.smartwimbox.ui.components.hasCard(src)) { firstCardAt = System.currentTimeMillis(); perf("agent_first_card") }
             _streaming.value = _streaming.value?.takeIf { it.messageId == msgId }?.copy(code = src, source = if (src.contains("root")) aliases.incoming(src) else "", stage = 1)
             id.smartwimbox.util.UiPerf.recompose("ui_emit")
         }
@@ -217,7 +233,7 @@ class ChatOrchestrator(private val g: AppGraph) {
                     try {
                         loop.run(
                             client, systemAgent, id.smartwimbox.domain.agent.AgentPrompt.toolRounds, history + id.smartwimbox.data.llm.AgentMsg.User(userForModel), context, origin, model.toolModel,
-                            onTrace = { tr -> trace = tr; _streaming.value = _streaming.value?.takeIf { it.messageId == msgId }?.copy(trace = tr.copy(model = model.model)) },
+                            onTrace = { tr -> trace = tr; if (!intentSeen && tr.intent.isNotBlank()) { intentSeen = true; perf("agent_intent") }; _streaming.value = _streaming.value?.takeIf { it.messageId == msgId }?.copy(trace = tr.copy(model = model.model)) },
                             onText = { code -> if (code.isEmpty()) buf.reset() else buf.replace(code, System.currentTimeMillis()) },
                         )
                     } finally { ticker.cancel() }
@@ -225,7 +241,9 @@ class ChatOrchestrator(private val g: AppGraph) {
             }
             val userTexts = dao.messagesOnce(tid).filter { it.role == "user" }.map { it.text }
             val src = ChipGuard.clean(aliases.incoming(stripFences(res.source)), userTexts)
-            val finalTrace = res.trace.copy(model = model.model, totalMs = System.currentTimeMillis() - t0)
+            perf("agent_done")
+            val finalTrace = res.trace.copy(model = model.model, totalMs = System.currentTimeMillis() - t0,
+                firstCardMs = if (firstCardAt > 0) firstCardAt - t0 else 0, intentMs = res.trace.intentMs)
             // Judul = topik dari maksud jawaban pertama (lebih rapi daripada teks mentah).
             if (userTexts.size <= 1 && res.trace.intent.isNotBlank()) dao.setTitle(tid, res.trace.intent.take(48))
             dao.upsertMessage(ChatMessageEntity(msgId, tid, router.id, "assistant", "", src, origin = "agent", createdAt = t0, traceJson = finalTrace.toJson()))
@@ -240,7 +258,7 @@ class ChatOrchestrator(private val g: AppGraph) {
             aiError(router, tid, msgId, t0, clean, action, e)
         } catch (e: kotlinx.coroutines.CancellationException) {
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
-                dao.upsertMessage(ChatMessageEntity(msgId, tid, router.id, "assistant", "", LocalScreens.notice("Jawaban dihentikan. Kirim lagi pertanyaan yang sama untuk mengulang.", "off"), origin = "local", error = "Stopped", createdAt = t0,
+                dao.upsertMessage(ChatMessageEntity(msgId, tid, router.id, "assistant", "", LocalScreens.notice(tr(R.string.s_jawaban_dihentikan_kirim_lagi_pertanyaan_f8445), "off"), origin = "local", error = "Stopped", createdAt = t0,
                     traceJson = trace?.toJson().orEmpty()))
             }
             throw e
@@ -318,8 +336,9 @@ class ChatOrchestrator(private val g: AppGraph) {
                 routerName = router.name, board = router.lastBoard, version = router.lastVersion,
                 label = id.smartwimbox.domain.login.RouterLabel.of(router).text, readOnly = router.readOnly,
                 wan = router.wanInterface, state = state,
-                monitor = running?.let { "${it.title} (runId ${it.id})" },
+                monitor = running?.let { tr(R.string.s_runid_c5b03, it.title, it.id) },
                 vocab = vocab, focus = g.focus, allowClientName = !prefs.strictPrivacy,
+                snapshot = g.snapshots.contextFor(router.id),
             ),
             g.secretFilter,
         ).also { id.smartwimbox.data.router.RouterPerf.record("chat_context", 0.0, bytes = it.length.toLong()) }
@@ -357,7 +376,7 @@ class ChatOrchestrator(private val g: AppGraph) {
                 g.toolCache.get(router.id, site.key)?.let { site.key.substringBefore('|') to it }
             }.toMap()
             val data = ContextBuilder.explainData(results, !g.prefs.now().strictPrivacy, g.secretFilter)
-            val text = "Jelaskan: " + question.ifBlank { "jawaban tadi" }
+            val text = tr(R.string.s_jelaskan_6c3e5) + question.ifBlank { tr(R.string.s_jawaban_tadi_a0814) }
             _streaming.value = Streaming(pendingId(), message.threadId, "")
             val now = System.currentTimeMillis()
             g.chatDao().upsertMessage(ChatMessageEntity(UUID.randomUUID().toString(), message.threadId, router.id, "user", text, createdAt = now))
@@ -380,7 +399,7 @@ class ChatOrchestrator(private val g: AppGraph) {
             g.chatDao().upsertMessage(
                 ChatMessageEntity(
                     msgId, tid, router.id, "assistant", "",
-                    LocalScreens.notice("Model AI belum diatur. Atur di tab Router → Model AI. Pertanyaan umum tetap bisa dijawab tanpa model.", "warn", listOf("Gimana kondisi router?", "Siapa paling boros?", "Ada yang aneh di log?")),
+                    LocalScreens.notice(tr(R.string.s_model_ai_belum_diatur_atur_3412d), "warn", listOf(tr(R.string.s_gimana_kondisi_router_09a50), tr(R.string.s_siapa_paling_boros_bdab0), tr(R.string.s_ada_yang_aneh_di_log_0d859))),
                     origin = "local", createdAt = t0,
                 )
             )
@@ -394,7 +413,7 @@ class ChatOrchestrator(private val g: AppGraph) {
         if (extra != null) msgs[msgs.lastIndex] = LlmMessage("user", msgs.last().content + "\n\n" + extra)
         // System prompt TETAP (identik byte-per-byte antar-permintaan → prompt caching); konteks yang berubah
         // (jam, router, monitor) dikirim terpisah di AKHIR.
-        val ctx = context(router)
+        val ctx = context(router) + "\n" + id.smartwimbox.i18n.LangDetect.contextLine(g.prefs.now().aiLang, userText, id.smartwimbox.i18n.L10n.lang.value)
         _streaming.value = Streaming(msgId, tid, "")
         var stage = 0
         val buf = StreamBuffer(STREAM_FRAME_MS) { src ->
@@ -408,7 +427,7 @@ class ChatOrchestrator(private val g: AppGraph) {
                 // Token pertama wajib datang dalam FIRST_TOKEN_TIMEOUT_MS.
                 val watchdog = launch {
                     kotlinx.coroutines.delay(FIRST_TOKEN_TIMEOUT_MS)
-                    throw LlmError(LlmError.Kind.Timeout, null, "token pertama > ${FIRST_TOKEN_TIMEOUT_MS / 1000} dtk")
+                    throw LlmError(LlmError.Kind.Timeout, null, tr(R.string.s_token_pertama_dtk_e14f8, FIRST_TOKEN_TIMEOUT_MS / 1000))
                 }
                 val ticker = launch {
                     while (true) { kotlinx.coroutines.delay(STREAM_FRAME_MS); buf.flush(System.currentTimeMillis()) }
@@ -426,7 +445,7 @@ class ChatOrchestrator(private val g: AppGraph) {
             }
             val src = stripFences(buf.text())
             val trace = if (legacyNote) id.smartwimbox.domain.agent.AgentTrace(mode = "legacy", totalMs = System.currentTimeMillis() - t0,
-                note = "Model ini tidak mendukung tool calling: jawaban mode lama (data lewat Query saja). Ganti model di Router → Model AI untuk diagnosis yang lebih pintar.").toJson() else ""
+                note = tr(R.string.s_model_ini_tidak_mendukung_tool_1909b)).toJson() else ""
             g.chatDao().upsertMessage(ChatMessageEntity(msgId, tid, router.id, "assistant", "", src, origin = "llm", createdAt = t0, traceJson = trace))
             // Ringkas di latar bila percakapan sudah panjang (tidak menahan jawaban berikutnya).
             scheduleCompaction(tid)
@@ -436,7 +455,7 @@ class ChatOrchestrator(private val g: AppGraph) {
             // Tombol Berhenti: HTTP sudah diputus oleh klien; catat agar percakapan tidak menggantung.
             kotlinx.coroutines.withContext(kotlinx.coroutines.NonCancellable) {
                 g.chatDao().upsertMessage(
-                    ChatMessageEntity(msgId, tid, router.id, "assistant", "", LocalScreens.notice("Jawaban dihentikan. Kirim lagi pertanyaan yang sama untuk mengulang.", "off"), origin = "local", error = "Stopped", createdAt = t0)
+                    ChatMessageEntity(msgId, tid, router.id, "assistant", "", LocalScreens.notice(tr(R.string.s_jawaban_dihentikan_kirim_lagi_pertanyaan_f8445), "off"), origin = "local", error = "Stopped", createdAt = t0)
                 )
             }
             throw e
@@ -448,12 +467,12 @@ class ChatOrchestrator(private val g: AppGraph) {
     }
 
     private fun hint(e: LlmError) = when (e.kind) {
-        LlmError.Kind.Auth -> "Periksa API key di Model AI."
-        LlmError.Kind.RateLimit -> "Tunggu sebentar lalu coba lagi."
-        LlmError.Kind.ModelNotFound -> "Pilih model lain di Model AI."
-        LlmError.Kind.Network -> "Periksa koneksi internet. Data router tetap bisa dilihat di Pantau."
-        LlmError.Kind.Timeout -> "Coba lagi, atau pilih model yang lebih cepat di Model AI."
-        else -> "Coba lagi."
+        LlmError.Kind.Auth -> tr(R.string.s_periksa_api_key_di_model_94393)
+        LlmError.Kind.RateLimit -> tr(R.string.s_tunggu_sebentar_lalu_coba_lagi_80743)
+        LlmError.Kind.ModelNotFound -> tr(R.string.s_pilih_model_lain_di_model_fe7e1)
+        LlmError.Kind.Network -> tr(R.string.s_periksa_koneksi_internet_data_router_a9b44)
+        LlmError.Kind.Timeout -> tr(R.string.s_coba_lagi_atau_pilih_model_a7a0a)
+        else -> tr(R.string.s_coba_lagi_c0c9c)
     }
 
     companion object {
@@ -470,7 +489,7 @@ class ChatOrchestrator(private val g: AppGraph) {
             val comps = compRe.findAll(src).map { it.groupValues[1] }.filter { it != "Answer" && it != "Query" && it != "Mutation" }.distinct().toList()
             val tools = toolRe.findAll(src).map { it.groupValues[1] }.distinct().toList()
             if (comps.isEmpty()) return ""
-            return "[Jawaban sebelumnya menampilkan: ${comps.joinToString(", ")}" + (if (tools.isNotEmpty()) "; data dari tool ${tools.joinToString(", ")}" else "") + "]"
+            return "[Jawaban sebelumnya menampilkan: ${comps.joinToString(", ")}" + (if (tools.isNotEmpty()) tr(R.string.s_data_dari_tool_75a37, tools.joinToString(", ")) else "") + "]"
         }
     }
 

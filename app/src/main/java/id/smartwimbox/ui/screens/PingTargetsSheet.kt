@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.screens
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -43,25 +46,25 @@ fun PingTargetsSheet(vm: AppViewModel, onClose: () -> Unit) {
     LaunchedEffect(Unit) { targets = vm.pingTargets() }
     fun reload() = scope.launch { targets = vm.pingTargets() }
     SwSheet(
-        "Target ping", onClose,
-        footer = { SwButton("Selesai", { vm.pingNow(); onClose() }, Modifier.fillMaxWidth(), kind = BtnKind.Primary) },
+        tr(R.string.s_target_ping_764f4), onClose,
+        footer = { SwButton(tr(R.string.s_selesai_94388), { vm.pingNow(); onClose() }, Modifier.fillMaxWidth(), kind = BtnKind.Primary) },
     ) {
         Text(
-            "Ping dijalankan dari router ke target ini tiap 10 detik selama Pantau terbuka. Maksimal ${PingLive.MAX_TARGETS} target.",
+            tr(R.string.s_ping_dijalankan_dari_router_ke_98d46, PingLive.MAX_TARGETS),
             style = SwType.small, color = c.ink2, modifier = Modifier.padding(bottom = 8.dp),
         )
         targets.forEachIndexed { i, t ->
             if (i > 0) HRule()
             Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(t, style = SwType.mono, color = c.ink, modifier = Modifier.weight(1f))
-                SwButton("Hapus", {
+                SwButton(tr(R.string.s_hapus_9d053), {
                     scope.launch { error = vm.removePingTarget(t); reload() }
                 }, small = true, kind = BtnKind.Danger, icon = SwIcon.close, enabled = targets.size > 1)
             }
         }
         Column(Modifier.padding(top = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            SwField("Tambah target", input, { input = it; error = null }, placeholder = "mis. 9.9.9.9 atau youtube.com", error = error)
-            SwButton("Tambah", {
+            SwField(tr(R.string.s_tambah_target_4d45a), input, { input = it; error = null }, placeholder = tr(R.string.s_mis_9_9_9_9_45ab8), error = error)
+            SwButton(tr(R.string.s_tambah_a44eb), {
                 scope.launch {
                     val e = vm.addPingTarget(input)
                     if (e == null) { input = ""; reload() } else error = e

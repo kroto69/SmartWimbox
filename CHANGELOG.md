@@ -2,6 +2,14 @@
 
 Entri terbaru di atas. Format: tanggal · bagian · ringkas.
 
+## 2026-12-15 · Revisi 15 Des (T1–T6)
+- **Bahasa Inggris dan Indonesia.** Pilih "Ikuti sistem", Bahasa Indonesia, atau English di Router → Tampilan, atau ketuk ID/EN di layar Login. Berlaku langsung tanpa membuka ulang app. Laporan PDF/CSV, notifikasi, dan angka (1.482 vs 1,482) ikut berganti.
+- **AI menjawab dalam bahasa pesanmu.** Tulis dalam bahasa Inggris, jawabannya bahasa Inggris; tulis dalam bahasa Indonesia, jawabannya bahasa Indonesia. Bisa dikunci ke satu bahasa di "Bahasa jawaban AI".
+- **Data live lebih cepat.** Trafik interface dan PPP aktif kini dikirim router begitu berubah (router v7 dengan login EC-SRP5); router lama otomatis kembali membaca berkala.
+- **AI lebih cepat menjawab.** Ringkasan router selalu siap di latar, jadi pertanyaan seperti "gimana kondisi router?" bisa dijawab tanpa membaca ulang. Pembacaan router dimulai selagi AI masih menulis, dan vonis tampil paling awal.
+- **Mode Demo** (Router → Percakapan & AI): panel proses agent selalu terbuka, cocok untuk presentasi dan rekaman.
+- **"Lihat proses" lebih lengkap:** waktu sampai Maksud dan kartu pertama, asal data tiap langkah (ringkasan/push/router/terminal), token, dan cache.
+
 ## 2026-12-14 · Agent cepat & interaktif
 - Jawaban lebih cepat: pemeriksaan router berjalan bersamaan; ping yang lambat tidak lagi menahan jawaban, hasilnya muncul sendiri di kartu.
 - "WA/Facebook error" kini dicek sungguhan: DNS router, blokir di firewall/address-list/layer7/DNS static, jangkauan (ping + HTTPS), dan koneksi.

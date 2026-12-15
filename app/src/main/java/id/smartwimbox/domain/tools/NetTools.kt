@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.tools
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.AppGraph
 import id.smartwimbox.data.db.RouterEntity
 import id.smartwimbox.data.router.PingParser
@@ -31,31 +34,31 @@ class NetTools(private val g: AppGraph) {
     }
 
     suspend fun dnsCheck(hosts: List<String>): NetCheckInfo {
-        val r = active() ?: return NetCheckInfo(error = "Belum ada router.")
+        val r = active() ?: return NetCheckInfo(error = tr(R.string.s_belum_ada_router_acb9f))
         val hs = hostsOf(hosts)
-        if (hs.isEmpty()) return NetCheckInfo("DNS dari router", error = "Host tidak valid.")
+        if (hs.isEmpty()) return NetCheckInfo(tr(R.string.s_dns_dari_router_84151), error = tr(R.string.s_host_tidak_valid_24236))
         return g.shared.run("dns|${r.id}|${hs.joinToString()}") {
             val servers = runCatching { NetChecks.keyValues(g.repo.terminal(r.id, NetChecks.Cmd.DNS_SERVERS, 5_000).lines()) }.getOrDefault(emptyMap())
             val res = resolveAll(r, hs)
             val rows = res.map { x ->
                 val st = when { x.error != null -> Status.crit; x.ms >= 1_500 -> Status.warn; else -> Status.ok }
-                NetRow(x.host, st, x.error ?: "${x.ms} ms", if (x.error != null) "Router gagal resolve: ${x.error}" else "→ ${x.ips.take(3).joinToString()}" + if (x.ms >= 1_500) " (lambat)" else "")
+                NetRow(x.host, st, x.error ?: "${x.ms} ms", if (x.error != null) tr(R.string.s_router_gagal_resolve_ef58b, x.error) else "→ ${x.ips.take(3).joinToString()}" + if (x.ms >= 1_500) " (lambat)" else "")
             }
             val srv = listOfNotNull(servers["servers"]?.takeIf { it.isNotBlank() }, servers["dynamic-servers"]?.takeIf { it.isNotBlank() }).joinToString(", ")
             val bad = rows.count { it.status == Status.crit }; val slow = rows.count { it.status == Status.warn }
             NetCheckInfo(
-                "DNS dari router", rows,
-                when { bad > 0 -> "$bad host gagal di-resolve router"; slow > 0 -> "DNS router lambat ($slow host ≥ 1,5 dtk)"; else -> "DNS router normal" } +
-                    (srv.takeIf { it.isNotBlank() }?.let { " · server $it" } ?: ""),
+                tr(R.string.s_dns_dari_router_84151), rows,
+                when { bad > 0 -> tr(R.string.s_host_gagal_di_resolve_router_4c6a4, bad); slow > 0 -> tr(R.string.s_dns_router_lambat_host_1_48a2d, slow); else -> tr(R.string.s_dns_router_normal_27879) } +
+                    (srv.takeIf { it.isNotBlank() }?.let { tr(R.string.s_server_32680, it) } ?: ""),
                 src(":resolve · /ip dns"),
             )
         }
     }
 
     suspend fun blockCheck(hosts: List<String>): NetCheckInfo {
-        val r = active() ?: return NetCheckInfo(error = "Belum ada router.")
+        val r = active() ?: return NetCheckInfo(error = tr(R.string.s_belum_ada_router_acb9f))
         val hs = hostsOf(hosts)
-        if (hs.isEmpty()) return NetCheckInfo("Blokir di router", error = "Host tidak valid.")
+        if (hs.isEmpty()) return NetCheckInfo(tr(R.string.s_blokir_di_router_1fd57), error = tr(R.string.s_host_tidak_valid_24236))
         return g.shared.run("block|${r.id}|${hs.joinToString()}") {
             val resolved = resolveAll(r, hs).associate { it.host to it.ips }
             val sec = NetChecks.sections(g.repo.terminal(r.id, NetChecks.Cmd.BLOCK, 8_000))
@@ -63,17 +66,17 @@ class NetTools(private val g: AppGraph) {
             val blocks = NetChecks.findBlocks(hs, resolved, t("FILTER"), t("RAW"), t("ADDR"), t("L7"), t("DNS"))
             val rows = hs.map { h ->
                 val b = blocks.filter { it.host == h }
-                if (b.isEmpty()) NetRow(h, Status.ok, "tidak diblokir", "Diperiksa: filter ${t("FILTER").size}, raw ${t("RAW").size} aturan drop; address-list ${t("ADDR").size}; layer7 ${t("L7").size}; DNS static ${t("DNS").size}.")
-                else NetRow(h, Status.crit, "DIBLOKIR (${b.size})", b.joinToString("\n") { "${it.where}: ${it.detail}" })
+                if (b.isEmpty()) NetRow(h, Status.ok, tr(R.string.s_tidak_diblokir_af7bf), tr(R.string.s_diperiksa_filter_raw_aturan_drop_daae8, t("FILTER").size, t("RAW").size, t("ADDR").size, t("L7").size, t("DNS").size))
+                else NetRow(h, Status.crit, tr(R.string.s_diblokir_a70ba, b.size), b.joinToString("\n") { "${it.where}: ${it.detail}" })
             }
             val n = rows.count { it.status == Status.crit }
-            NetCheckInfo("Blokir di router", rows, if (n == 0) "Tidak ditemukan blokir untuk host ini" else "$n host diblokir aturan router", src("/ip firewall · /ip dns static"))
+            NetCheckInfo(tr(R.string.s_blokir_di_router_1fd57), rows, if (n == 0) tr(R.string.s_tidak_ditemukan_blokir_untuk_host_83523) else tr(R.string.s_host_diblokir_aturan_router_7830c, n), src("/ip firewall · /ip dns static"))
         }
     }
 
     /** Ping (3 paket) + TCP 443 dari router. Hasil berbentuk LatencyList supaya bisa dipakai PingPanel. */
     suspend fun reachCheck(hosts: List<String>): LatencyList {
-        val r = active() ?: return LatencyList(error = "Belum ada router.")
+        val r = active() ?: return LatencyList(error = tr(R.string.s_belum_ada_router_acb9f))
         val hs = hostsOf(hosts)
         return g.shared.run("reach|${r.id}|${hs.joinToString()}") {
             val ping = g.tools.ping(hs, 3)
@@ -83,26 +86,26 @@ class NetTools(private val g: AppGraph) {
                 row.copy(note = listOf(row.note, note).filter { it.isNotBlank() }.joinToString(" · "),
                     status = if ("TCPERR" in tcp && row.status == Status.ok) Status.warn else row.status)
             }
-            LatencyList("Jangkauan dari router", rows, src("/ping · /tool fetch"), ping.error)
+            LatencyList(tr(R.string.s_jangkauan_dari_router_48a14), rows, src("/ping · /tool fetch"), ping.error)
         }
     }
 
     suspend fun connStats(): MetricInfo {
-        val r = active() ?: return MetricInfo(error = "Belum ada router.")
+        val r = active() ?: return MetricInfo(error = tr(R.string.s_belum_ada_router_acb9f))
         return try {
             val c = NetChecks.parseConn(NetChecks.sections(g.repo.terminal(r.id, NetChecks.Cmd.CONN, 6_000)))
             val st = when { c.pct == null -> Status.normal; c.pct!! >= 90 -> Status.crit; c.pct!! >= 70 -> Status.warn; else -> Status.ok }
-            MetricInfo("Koneksi (conntrack)", c.total?.let { Fmt.int(it) } ?: "–", "", st,
-                listOfNotNull(c.max?.let { "batas ${Fmt.int(it)}" }, c.pct?.let { "$it%" }, c.natRules?.let { "NAT aktif $it aturan" }).joinToString(" · "),
+            MetricInfo(tr(R.string.s_koneksi_conntrack_82bb3), c.total?.let { Fmt.int(it) } ?: "–", "", st,
+                listOfNotNull(c.max?.let { "batas ${Fmt.int(it)}" }, c.pct?.let { "$it%" }, c.natRules?.let { tr(R.string.s_nat_aktif_aturan_40ce3, it) }).joinToString(" · "),
                 src("/ip firewall connection tracking"))
         } catch (e: Exception) {
-            MetricInfo("Koneksi (conntrack)", error = "Tidak terbaca: ${e.message?.take(60)}")
+            MetricInfo(tr(R.string.s_koneksi_conntrack_82bb3), error = tr(R.string.s_tidak_terbaca_55a0f, e.message?.take(60)))
         }
     }
 
     /** Daftar interface + peran. filter: all | down | top. */
     suspend fun interfaceList(filter: String = "all", limit: Int = 5): IfaceListInfo {
-        val r = active() ?: return IfaceListInfo(error = "Belum ada router.")
+        val r = active() ?: return IfaceListInfo(error = tr(R.string.s_belum_ada_router_acb9f))
         return try {
             val snap = g.repo.ifaceSnapshot(r.id)
             val all = snap.ifaces.filterNot { it.info.name.startsWith("<") }.map { i ->
@@ -118,11 +121,11 @@ class NetTools(private val g: AppGraph) {
                 else -> all.sortedWith(compareByDescending<Pair<IfaceRow, Long>> { it.first.status == Status.crit }.thenByDescending { it.second })
             }.map { it.first }
             IfaceListInfo(
-                when (filter) { "down" -> "Interface down"; "top" -> "Interface tersibuk"; else -> "Interface" },
+                when (filter) { "down" -> tr(R.string.s_interface_down_65c12); "top" -> tr(R.string.s_interface_tersibuk_cae98); else -> tr(R.string.s_interface_7b4db) },
                 rows.take(limit.coerceIn(1, 40)), rows.size, all.count { it.first.stateText == "down" }, src("/interface"),
             )
         } catch (e: Exception) {
-            IfaceListInfo(error = "Tidak terbaca: ${e.message?.take(60)}")
+            IfaceListInfo(error = tr(R.string.s_tidak_terbaca_55a0f, e.message?.take(60)))
         }
     }
 }

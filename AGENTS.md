@@ -11,6 +11,9 @@ data selalu diambil app lewat tool BACA (`Query`), bukan ditulis model.
 
 ## Aturan tetap (ringkas; versi lengkap di docs/PROMPT-AGENT-MASTER.md)
 - Bukan WebView. Tanpa backend sendiri. Tanpa data dummy di app (hanya di `@Preview` dan test).
+- Dua bahasa (ADR-026): teks UI baru WAJIB di `res/values/strings.xml` (Inggris) + `res/values-in/strings.xml`
+  (Indonesia) dan dipanggil lewat `tr(R.string.x, args)`; `I18nTest` menolak kalimat UI yang ditulis langsung di `ui/`.
+  Perintah RouterOS, pola keluaran router, dan teks untuk model tidak diterjemahkan.
 - Jalur router utama = Wimb0x di balik `RouterRepository`/`SessionPool` (lihat docs/ARCHITECTURE.md).
   REST RouterOS v7 hanya untuk yang tidak bisa lewat Wimb0x. Klien API 8728: **dilarang** tanpa persetujuan pemilik.
 - Sandi router, API key, sandi pelanggan TIDAK PERNAH masuk ke LLM, log, Room (kecuali Keystore), atau repo.

@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.components
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -22,12 +25,12 @@ import com.openui.annotations.OpenUIComponent
 private fun FormCard(heading: String, rows: List<Pair<String, String>>, form: CrudForm, modifier: Modifier) {
     val host = LocalSwHost.current
     Module(
-        title = "Formulir", heading = heading, modifier = modifier,
-        footer = if (host.readOnly) ({ Text("Router dalam mode hanya baca.", style = SwType.small, color = Sw.c.ink2) })
-        else ({ SwButton("Buka formulir", { host.openCrud(form) }, kind = BtnKind.Primary, small = true) }),
+        title = tr(R.string.s_formulir_d285e), heading = heading, modifier = modifier,
+        footer = if (host.readOnly) ({ Text(tr(R.string.s_router_dalam_mode_hanya_baca_1858f), style = SwType.small, color = Sw.c.ink2) })
+        else ({ SwButton(tr(R.string.s_buka_formulir_a1c76), { host.openCrud(form) }, kind = BtnKind.Primary, small = true) }),
     ) {
-        rows.filter { it.second.isNotBlank() }.forEach { (k, v) -> KvRow(k, if (k == "Sandi") "••••" else v) }
-        Text("Periksa di formulir: pilihan diambil dari router, lalu pratinjau sebelum diterapkan.", style = SwType.small, color = Sw.c.ink3, modifier = Modifier.padding(top = 4.dp))
+        rows.filter { it.second.isNotBlank() }.forEach { (k, v) -> KvRow(k, if (k == tr(R.string.s_sandi_afe49)) "••••" else v) }
+        Text(tr(R.string.s_periksa_di_formulir_pilihan_diambil_6315d), style = SwType.small, color = Sw.c.ink3, modifier = Modifier.padding(top = 4.dp))
     }
 }
 
@@ -46,7 +49,7 @@ private fun opOf(s: String) = CrudOp.entries.firstOrNull { it.name.equals(s, tru
 @Composable
 fun PppoeForm(op: String = "create", target: String = "", name: String = "", password: String = "", profile: String = "", modifier: Modifier = Modifier) {
     val o = opOf(op)
-    FormCard("${o.label} PPPoE ${target.ifBlank { name }}".trim(), listOf("Nama" to name, "Sandi" to password, "Profil" to profile, "Entri" to target),
+    FormCard("${o.label} PPPoE ${target.ifBlank { name }}".trim(), listOf(tr(R.string.s_nama_79d12) to name, tr(R.string.s_sandi_afe49) to password, tr(R.string.s_profil_669fe) to profile, tr(R.string.s_entri_3e9a5) to target),
         CrudForm(CrudEntity.Pppoe, o, name = name, target = target, password = password, profile = profile), modifier)
 }
 
@@ -63,7 +66,7 @@ fun PppoeForm(op: String = "create", target: String = "", name: String = "", pas
 @Composable
 fun QueueForm(op: String = "create", target: String = "", name: String = "", address: String = "", maxLimit: String = "", modifier: Modifier = Modifier) {
     val o = opOf(op)
-    FormCard("${o.label} queue ${target.ifBlank { name }}".trim(), listOf("Nama" to name, "Target" to address, "Max-limit" to maxLimit, "Entri" to target),
+    FormCard("${o.label} queue ${target.ifBlank { name }}".trim(), listOf(tr(R.string.s_nama_79d12) to name, tr(R.string.s_target_61ad5) to address, tr(R.string.s_max_limit_5c014) to maxLimit, tr(R.string.s_entri_3e9a5) to target),
         CrudForm(CrudEntity.Queue, o, name = name, target = target, queueTarget = address, maxLimit = maxLimit.uppercase()), modifier)
 }
 
@@ -78,6 +81,6 @@ fun QueueForm(op: String = "create", target: String = "", name: String = "", add
 @OpenUIComponent
 @Composable
 fun HotspotBatchForm(count: Int = 10, profile: String = "", prefix: String = "", limitUptime: String = "", modifier: Modifier = Modifier) {
-    FormCard("Buat $count user hotspot", listOf("Jumlah" to count.toString(), "Profil" to profile, "Prefix" to prefix, "Batas waktu" to limitUptime),
+    FormCard(tr(R.string.s_buat_user_hotspot_e0574, count), listOf(tr(R.string.s_jumlah_755c9) to count.toString(), tr(R.string.s_profil_669fe) to profile, tr(R.string.s_prefix_90ece) to prefix, tr(R.string.s_batas_waktu_46e24) to limitUptime),
         CrudForm(CrudEntity.Hotspot, CrudOp.Batch, count = count.coerceIn(1, 500), profile = profile, prefix = prefix, limitUptime = limitUptime), modifier)
 }

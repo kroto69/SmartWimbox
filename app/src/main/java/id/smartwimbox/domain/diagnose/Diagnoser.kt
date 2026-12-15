@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.diagnose
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.domain.Fmt
 import id.smartwimbox.ui.components.Check
 import id.smartwimbox.ui.components.Diagnosis
@@ -34,47 +37,47 @@ object Diagnoser {
         val checks = mutableListOf<Check>()
         if (!i.secretExists) {
             // Akun RADIUS: tidak punya /ppp secret lokal. Itu NORMAL, tidak pernah merah (ADR-019).
-            checks += Check("Sumber akun", if (i.online) Status.ok else Status.normal,
-                if (i.online) "RADIUS (tanpa secret lokal), normal." else "Tidak ada secret lokal. Bila akun ini dari RADIUS, itu normal.")
+            checks += Check(tr(R.string.s_sumber_akun_89d95), if (i.online) Status.ok else Status.normal,
+                if (i.online) tr(R.string.s_radius_tanpa_secret_lokal_normal_7623c) else tr(R.string.s_tidak_ada_secret_lokal_bila_04019))
         } else {
-            checks += Check("Secret ada", Status.ok, "Secret ${i.name} terdaftar.")
-            checks += if (i.secretDisabled) Check("Secret aktif", Status.crit, "Secret dinonaktifkan (disabled=yes).", "enable_secret", "Aktifkan", i.name)
-            else Check("Secret aktif", Status.ok, "Tidak disabled.")
+            checks += Check(tr(R.string.s_secret_ada_f7f9b), Status.ok, tr(R.string.s_secret_terdaftar_37a5b, i.name))
+            checks += if (i.secretDisabled) Check(tr(R.string.s_secret_aktif_5c215), Status.crit, tr(R.string.s_secret_dinonaktifkan_disabled_yes_5cd66), "enable_secret", tr(R.string.s_aktifkan_b2fe9), i.name)
+            else Check(tr(R.string.s_secret_aktif_5c215), Status.ok, tr(R.string.s_tidak_disabled_2f80e))
             val prof = i.secretProfile
             checks += when {
-                prof.isNullOrBlank() -> Check("Profile valid", Status.off, "Profile secret tidak terbaca.")
-                prof in i.profileNames || prof == "default" || prof == "default-encryption" -> Check("Profile valid", Status.ok, "Profile $prof ada.")
-                else -> Check("Profile valid", Status.crit, "Profile $prof tidak ditemukan di /ppp profile.")
+                prof.isNullOrBlank() -> Check(tr(R.string.s_profile_valid_60109), Status.off, tr(R.string.s_profile_secret_tidak_terbaca_86bd8))
+                prof in i.profileNames || prof == "default" || prof == "default-encryption" -> Check(tr(R.string.s_profile_valid_60109), Status.ok, tr(R.string.s_profile_ada_425e5, prof))
+                else -> Check(tr(R.string.s_profile_valid_60109), Status.crit, tr(R.string.s_profile_tidak_ditemukan_di_ppp_1c008, prof))
             }
         }
-        checks += if (i.online) Check("Sesi aktif", Status.ok, listOfNotNull("Online", i.remoteAddress, i.sessionUptimeSec?.let { "uptime " + Fmt.uptime(it) }).joinToString(" · "))
-        else Check("Sesi aktif", Status.warn, "Tidak ada sesi di /ppp active.")
+        checks += if (i.online) Check(tr(R.string.s_sesi_aktif_a5fbb), Status.ok, listOfNotNull(tr(R.string.s_online_c3e83), i.remoteAddress, i.sessionUptimeSec?.let { "uptime " + Fmt.uptime(it) }).joinToString(" · "))
+        else Check(tr(R.string.s_sesi_aktif_a5fbb), Status.warn, tr(R.string.s_tidak_ada_sesi_di_ppp_99d8b))
 
         val lower = i.recentLogs.map { it.lowercase() }
         val fails = lower.count { l -> DiagnosePatterns.loginFail.any { it in l } }
-        checks += if (fails > 0) Check("Log gagal login", Status.crit, "$fails baris gagal login dalam 1 jam terakhir.")
-        else Check("Log gagal login", Status.ok, "Tidak ada gagal login dalam 1 jam terakhir.")
+        checks += if (fails > 0) Check(tr(R.string.s_log_gagal_login_c4aef), Status.crit, tr(R.string.s_baris_gagal_login_dalam_1_ac20a, fails))
+        else Check(tr(R.string.s_log_gagal_login_c4aef), Status.ok, tr(R.string.s_tidak_ada_gagal_login_dalam_42323))
         val disc = lower.count { l -> DiagnosePatterns.disconnect.any { it in l } }
         checks += if (disc >= DiagnosePatterns.FLAP_THRESHOLD) Check("Putus-sambung", Status.warn, "$disc kali putus dalam 1 jam (≥ ${DiagnosePatterns.FLAP_THRESHOLD}).")
-        else Check("Putus-sambung", Status.ok, if (disc > 0) "$disc kali putus dalam 1 jam." else "Stabil.")
-        checks += if (i.limitQueue != null) Check("Batas SmartWimbox", Status.warn, "Sedang dibatasi queue ${i.limitQueue}.", "remove_limit", "Hapus batas", i.name)
-        else Check("Batas SmartWimbox", Status.ok, "Tidak ada queue sw-${i.name}.")
+        else Check(tr(R.string.s_putus_sambung_d3e40), Status.ok, if (disc > 0) tr(R.string.s_kali_putus_dalam_1_jam_0398e, disc) else tr(R.string.s_stabil_940e9))
+        checks += if (i.limitQueue != null) Check(tr(R.string.s_batas_smartwimbox_daf12), Status.warn, tr(R.string.s_sedang_dibatasi_queue_a7c1d, i.limitQueue), "remove_limit", tr(R.string.s_hapus_batas_c84d6), i.name)
+        else Check(tr(R.string.s_batas_smartwimbox_daf12), Status.ok, tr(R.string.s_tidak_ada_queue_sw_51386, i.name))
 
         val summary = when {
-            i.secretDisabled -> "Penyebab paling mungkin: secret dinonaktifkan. Aktifkan lalu minta client menyambung ulang."
-            checks.any { it.label == "Profile valid" && it.status == Status.crit } -> "Penyebab paling mungkin: profile secret tidak ada."
-            fails > 0 && !i.online -> "Penyebab paling mungkin: kredensial di perangkat client salah (gagal login berulang)."
-            !i.online && i.recentLogs.isEmpty() -> "Client tidak mencoba login dalam 1 jam. Periksa perangkat/kabel di sisi client."
-            !i.online -> "Client offline. Lihat log untuk pola putusnya."
+            i.secretDisabled -> tr(R.string.s_penyebab_paling_mungkin_secret_dinonakti_251a9)
+            checks.any { it.label == tr(R.string.s_profile_valid_60109) && it.status == Status.crit } -> tr(R.string.s_penyebab_paling_mungkin_profile_secret_4cb99)
+            fails > 0 && !i.online -> tr(R.string.s_penyebab_paling_mungkin_kredensial_di_5c9e8)
+            !i.online && i.recentLogs.isEmpty() -> tr(R.string.s_client_tidak_mencoba_login_dalam_46c21)
+            !i.online -> tr(R.string.s_client_offline_lihat_log_untuk_6a679)
             disc >= DiagnosePatterns.FLAP_THRESHOLD -> "Client online tapi sering putus. Periksa sinyal/kabel di sisi client."
-            i.limitQueue != null -> "Client online dan sedang dibatasi SmartWimbox; lambat bisa karena batas itu."
-            else -> "Tidak ditemukan masalah di router untuk client ini."
+            i.limitQueue != null -> tr(R.string.s_client_online_dan_sedang_dibatasi_8c38a)
+            else -> tr(R.string.s_tidak_ditemukan_masalah_di_router_654ee)
         }
         val worst = when {
             checks.any { it.status == Status.crit } -> Status.crit
             checks.any { it.status == Status.warn } -> Status.warn
             else -> Status.ok
         }
-        return Diagnosis("Diagnosa ${i.name}", checks, summary, worst, "/ppp secret · active · log")
+        return Diagnosis(tr(R.string.s_diagnosa_a31f7, i.name), checks, summary, worst, "/ppp secret · active · log")
     }
 }

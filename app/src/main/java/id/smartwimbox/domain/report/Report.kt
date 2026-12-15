@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.report
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.domain.SecretFilter
 import id.smartwimbox.ui.theme.Status
 import java.time.Instant
@@ -12,13 +15,15 @@ import java.util.Locale
 
 /** Jenis laporan. [slug] dipakai di nama file. */
 @Suppress("EnumEntryName", "EnumNaming")
-enum class ReportKind(val slug: String, val label: String) {
-    monitor("monitor", "Laporan pantauan"),
-    brief("brief", "Sejak terakhir dibuka"),
-    diagnosis("diagnosa", "Diagnosa client"),
-    loginsight("pola-log", "Pola log"),
-    dashboard("ringkasan", "Ringkasan router"),
-    range("rentang", "Laporan monitoring"),
+enum class ReportKind(val slug: String, private val labelSrc: Any) {
+    monitor("monitor", R.string.s_laporan_pantauan_9364a),
+    brief("brief", R.string.s_sejak_terakhir_dibuka_ef62d),
+    diagnosis("diagnosa", R.string.s_diagnosa_client_4ef40),
+    loginsight("pola-log", R.string.s_pola_log_bfa75),
+    dashboard("ringkasan", R.string.s_ringkasan_router_073ae),
+    range("rentang", R.string.s_laporan_monitoring_e7c58),
+;
+    val label: String get() = id.smartwimbox.i18n.L10n.text(labelSrc)
 }
 
 /** Permintaan dari tombol di komponen. Hanya berisi kunci untuk mengambil ulang data lokal. */
@@ -76,24 +81,24 @@ data class ReportDoc(
 )
 
 object ReportText {
-    private val ID: Locale = Locale.forLanguageTag("id-ID")
-    private val full = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm zzz", ID)
-    private val short = DateTimeFormatter.ofPattern("d MMM HH:mm", ID)
-    private val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm", ID)
+    private val ID: Locale get() = id.smartwimbox.domain.Fmt.ID
+    private val full get() = DateTimeFormatter.ofPattern("d MMM yyyy HH:mm zzz", ID)
+    private val short get() = DateTimeFormatter.ofPattern("d MMM HH:mm", ID)
+    private val stamp = DateTimeFormatter.ofPattern("yyyyMMdd-HHmm", Locale.ROOT)
 
     fun full(ms: Long, zone: String): String = full.format(Instant.ofEpochMilli(ms).atZone(ZoneId.of(zone)))
     fun short(ms: Long, zone: String): String = short.format(Instant.ofEpochMilli(ms).atZone(ZoneId.of(zone)))
 
     /** Baris kepala laporan (PRD tugas B.5). Dipakai PDF dan pratinjau. */
     fun header(d: ReportDoc): List<Pair<String, String>> = listOf(
-        "Router" to (d.router + (d.routerOs?.let { " · RouterOS $it" } ?: "")),
-        "Rentang" to d.rangeText,
-        "Dibuat" to "${full(d.generatedAt, d.zoneId)} (${d.zoneId})",
-        "Sumber" to (d.fetchedAt?.let { "Data dari router, diambil ${full(it, d.zoneId)}" } ?: "Data dari router: belum ada yang diambil"),
+        tr(R.string.s_router_6dcf1) to (d.router + (d.routerOs?.let { tr(R.string.s_routeros_b8747, it) } ?: "")),
+        tr(R.string.s_rentang_1d5fd) to d.rangeText,
+        tr(R.string.s_dibuat_5264a) to "${full(d.generatedAt, d.zoneId)} (${d.zoneId})",
+        tr(R.string.s_sumber_ff648) to (d.fetchedAt?.let { tr(R.string.s_data_dari_router_diambil_ba6ed, full(it, d.zoneId)) } ?: tr(R.string.s_data_dari_router_belum_ada_752db)),
     )
 
     fun statusWord(s: Status): String = when (s) {
-        Status.ok -> "OK"; Status.warn -> "PERHATIAN"; Status.crit -> "KRITIS"; Status.off -> "TIDAK ADA DATA"; Status.normal -> "INFO"
+        Status.ok -> "OK"; Status.warn -> "PERHATIAN"; Status.crit -> "KRITIS"; Status.off -> tr(R.string.s_tidak_ada_data_1060e); Status.normal -> "INFO"
     }
 
     /** SmartWimbox_<router>_<jenis>_<yyyyMMdd-HHmm>.<ext> (Bagian 9); router hanya huruf, angka, strip, titik. */
@@ -170,9 +175,9 @@ object ReportSanitizer {
  */
 object ReportChanges {
     fun kindText(type: String): String = when {
-        type == "script" -> "Script"
+        type == "script" -> tr(R.string.s_script_ee6d6)
         type.startsWith("crud_") -> type.removePrefix("crud_").split('_').let { p ->
-            val ent = when (p.getOrNull(0)) { "pppoe" -> "PPPoE"; "queue" -> "Queue"; "hotspot" -> "Hotspot"; else -> p.getOrNull(0).orEmpty() }
+            val ent = when (p.getOrNull(0)) { "pppoe" -> "PPPoE"; "queue" -> tr(R.string.s_queue_d325f); "hotspot" -> tr(R.string.s_hotspot_49e03); else -> p.getOrNull(0).orEmpty() }
             val op = when (p.getOrNull(1)) { "create" -> "buat"; "update" -> "ubah"; "delete" -> "hapus"; "enable" -> "aktifkan"; "disable" -> "nonaktifkan"; "batch" -> "batch"; else -> p.getOrNull(1).orEmpty() }
             "$ent $op"
         }
@@ -183,7 +188,7 @@ object ReportChanges {
         undone || status == "undone" -> Status.warn to "dibatalkan"
         status == "ok" -> Status.ok to "berhasil"
         status == "pending" -> Status.normal to "berjalan"
-        status == "timeout" -> Status.warn to "waktu habis"
+        status == "timeout" -> Status.warn to tr(R.string.s_waktu_habis_50d70)
         else -> Status.crit to "gagal"
     }
 
@@ -191,8 +196,8 @@ object ReportChanges {
     fun table(rows: List<Row>, zone: String): ReportTable? {
         if (rows.isEmpty()) return null
         return ReportTable(
-            "Perubahan yang dilakukan (${rows.size})",
-            listOf("Waktu", "Jenis", "Target", "Status", "Hasil"),
+            tr(R.string.s_perubahan_yang_dilakukan_9c831, rows.size),
+            listOf(tr(R.string.s_waktu_d546c), tr(R.string.s_jenis_fabb2), tr(R.string.s_target_61ad5), tr(R.string.s_status_bae7d), tr(R.string.s_hasil_c123e)),
             rows.map { r -> listOf(ReportText.short(r.at, zone), kindText(r.type), r.target, statusOf(r.status, r.undone).second, r.result.take(120)) },
             rows.map { statusOf(it.status, it.undone).first },
             monoCols = setOf(0),

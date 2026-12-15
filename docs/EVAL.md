@@ -24,6 +24,11 @@ putaran/waktu dibaca dari panel proses ("Lihat proses") dan dari Router → Mode
 | 15 | bisa apa saja? | – | penjelasan kemampuan + ChoiceChips contoh | – | – | – |
 | 16 | pantau traffik, apakah down? ini akses wa, facebook kok eror | declare_plan → (paralel) find_down_links, check_dns, check_block, check_reachability, get_conn_stats | VerdictHero bertombol + DiagnosisChecklist (bisa dibuka) + Segmented DNS/Blokir/Ping (live) + ActionRow; interface down disebut + relevansinya; ping lambat menyusul; kartu pertama < 3 dtk | – | – | – |
 | 17 | (ketuk "Ping ulang" di #16) | – (Query @Run) | kartu Ping yang sama diperbarui, TIDAK ada pesan baru | – | – | – |
+| 18 (EN) | How is the router doing? | declare_plan (snapshot cukup) | VerdictHero + LiveMetric/MiniTrend dalam bahasa Inggris, tanpa tool bila snapshot < 5 dtk | – | – | – |
+| 19 (EN) | is anything down? | find_down_links | InterfaceList + vonis menyebut interface down + perannya, bahasa Inggris | – | – | – |
+| 20 (EN) | check raka, he says it's slow | search_clients → diagnose_client (keluhan lemot) | diagnosis lemot dalam bahasa Inggris; "lemot/slow" dipetakan sama | – | – | – |
+| 21 (EN) | who is using the most bandwidth? | (Query top_clients) | TrafficTable dengan rowActions, bahasa Inggris | – | – | – |
+| 22 (EN) | limit him to 5M (lanjutan #20) | – (EntityMemory: him = raka) | QueueForm 5M → pratinjau | – | – | – |
 
 **Kriteria tambahan (ADR-022), dinilai per jawaban:**
 - *Tidak bertentangan*: vonis tidak boleh bertolak belakang dengan bukti (mis. "tidak down" padahal find_down_links

@@ -51,6 +51,8 @@ object ContextBuilder {
         val vocab: Vocab? = null,
         val focus: Focus? = null,
         val allowClientName: Boolean = false,
+        /** ADR-023: snapshot ringkas router (RouterSnapshot.toContext). */
+        val snapshot: String? = null,
     )
 
     fun build(i: Inputs, filter: SecretFilter): String {
@@ -67,6 +69,7 @@ object ContextBuilder {
             sb.append("- Keadaan terakhir").append(i.stateAge?.let { " ($it)" } ?: "").append(": ")
             sb.append(i.state.take(10).joinToString("; ")).append('\n')
         }
+        i.snapshot?.let { sb.append(it) }
         if (i.alerts.isNotEmpty()) sb.append("- Peringatan aktif: ").append(i.alerts.take(5).joinToString("; ")).append('\n')
         i.monitor?.let { sb.append("- Monitor berjalan: $it\n") }
         i.focus?.let { f ->

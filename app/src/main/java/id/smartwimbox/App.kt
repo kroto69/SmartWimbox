@@ -15,6 +15,8 @@ class App : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        // T6: bahasa app sebelum teks pertama dibaca.
+        id.smartwimbox.i18n.L10n.init(this)
         if (BuildConfig.DEBUG) {
             // Debug: catat setiap I/O disk/jaringan di main thread (penyebab layar beku, docs/DECISIONS.md).
             StrictMode.setThreadPolicy(StrictMode.ThreadPolicy.Builder().detectAll().penaltyLog().build())

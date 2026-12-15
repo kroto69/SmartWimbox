@@ -1,5 +1,8 @@
 package id.smartwimbox.ui
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import android.view.HapticFeedbackConstants
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -41,7 +44,7 @@ fun ConfirmSheet(vm: AppViewModel, ui: ConfirmUi) {
         onDismiss = { vm.dismissConfirm() },
         footer = {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SwButton("Batal", { vm.dismissConfirm() }, Modifier.weight(1f), enabled = !ui.running)
+                SwButton(tr(R.string.s_batal_14335), { vm.dismissConfirm() }, Modifier.weight(1f), enabled = !ui.running)
                 SwButton(
                     applyLabel(ui), {
                         vm.applyConfirmed { ok ->
@@ -55,73 +58,73 @@ fun ConfirmSheet(vm: AppViewModel, ui: ConfirmUi) {
     ) {
         Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(top = 4.dp)) {
             Tape(p.target.uppercase(), line = true)
-            if (p.reversible) Tape("BISA DIBATALKAN", status = Status.ok) else Tape("TIDAK BISA DIBATALKAN", status = Status.warn)
+            if (p.reversible) Tape(tr(R.string.s_bisa_dibatalkan_57ab7), status = Status.ok) else Tape(tr(R.string.s_tidak_bisa_dibatalkan_84374), status = Status.warn)
         }
         Spacer(Modifier.height(8.dp))
-        KvRow("Sebelum", p.before)
-        KvRow("Sesudah", afterText(ui))
+        KvRow(tr(R.string.s_sebelum_9a847), p.before)
+        KvRow(tr(R.string.s_sesudah_79b83), afterText(ui))
         if (p.kind == ActionKind.limit) {
-            SectionLabel("Batas")
+            SectionLabel(tr(R.string.s_batas_ef76d))
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SwField("Download (Mbps)", ui.downMbps, { v -> vm.editConfirm { it.copy(downMbps = v) } }, Modifier.weight(1f), mono = true, keyboard = KeyboardType.Text)
-                SwField("Upload (Mbps)", ui.upMbps, { v -> vm.editConfirm { it.copy(upMbps = v) } }, Modifier.weight(1f), mono = true, keyboard = KeyboardType.Text)
+                SwField(tr(R.string.s_download_mbps_612aa), ui.downMbps, { v -> vm.editConfirm { it.copy(downMbps = v) } }, Modifier.weight(1f), mono = true, keyboard = KeyboardType.Text)
+                SwField(tr(R.string.s_upload_mbps_8080a), ui.upMbps, { v -> vm.editConfirm { it.copy(upMbps = v) } }, Modifier.weight(1f), mono = true, keyboard = KeyboardType.Text)
             }
         }
         if (p.kind == ActionKind.monitor) {
             // Bagian 2.6: durasi + apa yang dipantau. Berjalan sebagai Foreground Service, hanya membaca.
             val M = id.smartwimbox.domain.monitor.MonitorMetrics
-            SectionLabel("Pantau selama")
+            SectionLabel(tr(R.string.s_pantau_selama_cc0eb))
             FlowChips {
                 M.DURATIONS.forEach { m ->
                     val sel = if (m == null) ui.untilStopped else !ui.untilStopped && ui.durationMin == m
-                    SelectChip(m?.let { Fmt.minutes(it) } ?: "Sampai dihentikan", sel) { vm.editConfirm { it.copy(durationMin = m, untilStopped = m == null) } }
+                    SelectChip(m?.let { Fmt.minutes(it) } ?: tr(R.string.s_sampai_dihentikan_819db), sel) { vm.editConfirm { it.copy(durationMin = m, untilStopped = m == null) } }
                 }
             }
-            SectionLabel("Yang dipantau")
+            SectionLabel(tr(R.string.s_yang_dipantau_01d8c))
             FlowChips {
                 M.ALL.forEach { k ->
                     SelectChip(M.label(k), k in ui.metrics) { vm.editConfirm { it.copy(metrics = if (k in it.metrics) it.metrics - k else it.metrics + k) } }
                 }
             }
             Text(
-                "Sampel tiap ${M.intervalSec(if (ui.untilStopped) null else ui.durationMin)} dtk, disimpan per menit. Peringatan dikirim bila ambang terlewati 2 kali berturut-turut (maks sekali per 15 menit per jenis). Laporan dibuat otomatis di Riwayat saat selesai.",
+                tr(R.string.s_sampel_tiap_dtk_disimpan_per_afa28, M.intervalSec(if (ui.untilStopped) null else ui.durationMin)),
                 style = SwType.small, color = c.ink2, modifier = Modifier.padding(top = 6.dp),
             )
         }
         if (p.kind == ActionKind.limit) {
-            SectionLabel("Durasi")
+            SectionLabel(tr(R.string.s_durasi_b7d4c))
             FlowChips {
                 listOf(30, 60, 120, 240, null).forEach { m ->
-                    SelectChip(m?.let { Fmt.minutes(it) } ?: "Sampai dibatalkan", ui.durationMin == m) { vm.editConfirm { it.copy(durationMin = m) } }
+                    SelectChip(m?.let { Fmt.minutes(it) } ?: tr(R.string.s_sampai_dibatalkan_40822), ui.durationMin == m) { vm.editConfirm { it.copy(durationMin = m) } }
                 }
             }
         }
-        SectionLabel("Perintah RouterOS setara")
+        SectionLabel(tr(R.string.s_perintah_routeros_setara_daf53))
         CodeBlock(p.command)
         Text(p.impact, style = SwType.small, color = c.ink2, modifier = Modifier.padding(top = 8.dp))
         if (p.kind != ActionKind.monitor) {
             Text(
-                "Gunakan hanya pada router milikmu atau yang kamu berwenang kelola.",
+                tr(R.string.s_gunakan_hanya_pada_router_milikmu_ddba8),
                 style = SwType.small, color = c.ink3, modifier = Modifier.padding(top = 6.dp),
             )
         }
-        ui.error?.let { ResultBox(Status.crit, "Belum bisa diterapkan", it, Modifier.padding(top = 8.dp)) }
+        ui.error?.let { ResultBox(Status.crit, tr(R.string.s_belum_bisa_diterapkan_80cd7), it, Modifier.padding(top = 8.dp)) }
         Spacer(Modifier.height(8.dp))
     }
 }
 
 private fun applyLabel(ui: ConfirmUi): String = when (ui.proposal.kind) {
-    ActionKind.limit -> "Batasi ${ui.downMbps.trim().removeSuffix("M").removeSuffix("m")} Mbps"
-    ActionKind.remove_limit -> "Hapus batas"
-    ActionKind.disconnect -> "Putuskan sesi"
-    ActionKind.enable_secret -> "Aktifkan secret"
-    ActionKind.disable_secret -> "Nonaktifkan secret"
-    ActionKind.monitor -> "Mulai pantau"
+    ActionKind.limit -> tr(R.string.s_batasi_mbps_4bb29, ui.downMbps.trim().removeSuffix("M").removeSuffix("m"))
+    ActionKind.remove_limit -> tr(R.string.s_hapus_batas_c84d6)
+    ActionKind.disconnect -> tr(R.string.s_putuskan_sesi_bfdcf)
+    ActionKind.enable_secret -> tr(R.string.s_aktifkan_secret_ad1c4)
+    ActionKind.disable_secret -> tr(R.string.s_nonaktifkan_secret_1e0e1)
+    ActionKind.monitor -> tr(R.string.s_mulai_pantau_73c28)
 }
 
 private fun afterText(ui: ConfirmUi): String = when (ui.proposal.kind) {
-    ActionKind.limit -> "${ui.downMbps.trim()} ↓ / ${ui.upMbps.trim()} ↑ (Mbps) · " + (ui.durationMin?.let { Fmt.minutes(it) } ?: "sampai dibatalkan")
+    ActionKind.limit -> tr(R.string.s_mbps_1030b, ui.downMbps.trim(), ui.upMbps.trim()) + (ui.durationMin?.let { Fmt.minutes(it) } ?: tr(R.string.s_sampai_dibatalkan_58ebf))
     ActionKind.monitor -> ui.metrics.joinToString(", ") { id.smartwimbox.domain.monitor.MonitorMetrics.label(it) } + " · " +
-        (if (ui.untilStopped) "sampai dihentikan" else Fmt.minutes(ui.durationMin ?: 60))
+        (if (ui.untilStopped) tr(R.string.s_sampai_dihentikan_bdac8) else Fmt.minutes(ui.durationMin ?: 60))
     else -> ui.proposal.after
 }

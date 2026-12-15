@@ -59,7 +59,7 @@ data class EntityMemory(
         private val J = Json { ignoreUnknownKeys = true; encodeDefaults = false }
         fun fromJson(s: String?): EntityMemory = s?.takeIf { it.isNotBlank() }?.let { runCatching { J.decodeFromString(serializer(), it) }.getOrNull() } ?: EntityMemory()
 
-        private val refWords = Regex("""(?i)\b(dia|dianya|ia|nya|tadi|yang itu|yg itu|itu tadi|cek lagi|lagi|tersebut|client itu|orangnya|akunnya|si dia)\b""")
+        private val refWords = Regex("""(?i)\b(dia|dianya|ia|nya|tadi|yang itu|yg itu|itu tadi|cek lagi|lagi|tersebut|client itu|orangnya|akunnya|si dia|him|her|them|that one|that client|the same|check again|again)\b""")
 
         /** Apakah teks merujuk entitas sebelumnya ("batasi dia 5M", "cek lagi"). */
         fun refersBack(text: String): Boolean = refWords.containsMatchIn(text) || Regex("""(?i)\w+nya\b""").containsMatchIn(text.trim().split(Regex("\\s+")).firstOrNull().orEmpty())

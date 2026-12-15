@@ -19,11 +19,17 @@ Keputusan lama (bagian D-* di bawah) diberi nomor supaya keputusan baru bisa mer
 | ADR-008b | Pencarian client substring + password on-demand | D-SEARCH |
 | ADR-009 … | Keputusan Bagian 0–10 (PROMPT-AGENT-MASTER) | akhir file |
 | ADR-018 … 021 | Agent inti (REVISI BESAR 2026-12-14) | akhir file |
+| ADR-022 | Agent cepat, konsisten, interaktif | akhir file |
+| ADR-023 … 026 | Revisi 15 Des: RouterGateway/snapshot (T1), agent (T2–T3), kecepatan/diagnostik (T4–T5), dua bahasa (T6) | akhir file |
 
 Pemetaan nomor dari prompt REVISI BESAR (nomor di prompt sudah terpakai di repo ini):
 "ADR-15 agent menggantikan jalur cepat; ADR-07 diganti" = **ADR-018** (menggantikan bagian jalur cepat ADR-013/ADR-014) ·
 "ADR-16 agent loop + panel proses" = **ADR-019** · "perbarui ADR-11 privasi" = **ADR-020** (memperbarui privasi di ADR-013) ·
 audit galat/429/log = **ADR-021**.
+
+Pemetaan revisi 15 Des (T1–T6): fondasi RouterGateway 3 jalur + snapshot = **ADR-023** · agent T2 (snapshot di
+konteks, tool mulai saat mengalir, 3 putaran) = **ADR-024** · T3 few-shot interaktif tercatat di ADR-024/CHANGELOG ·
+T4–T5 kecepatan, Mode Demo, diagnostik = **ADR-025** · T6 dua bahasa = **ADR-026** · privasi diperbarui di **ADR-020**.
 
 ## Lingkungan yang dipakai
 - Gradle 9.8.2, AGP 9.5.3 (Kotlin bawaan AGP), Kotlin/Compose compiler 2.4.21, KSP 2.3.14, OpenUI Kotlin 1.3.0, compileSdk/targetSdk 37, minSdk 26, Compose BOM 2026.09.00, JDK 17.
@@ -575,6 +581,9 @@ IP client yang sedang ditanyakan. Tidak pernah: sandi (router, PPPoE, hotspot; `
 lengkap, log mentah, IP pelanggan lain. Opsi "Privasi ketat" (`AliasVault`): nama pelanggan → `pelanggan-N` sebelum
 ke LLM dan dikembalikan di layar. Pengganti "Izinkan AI melihat nama client" (bawaan lama mati) karena agent butuh nama
 untuk memahami "cek raka"; privasi ketat tetap tersedia. Data router = data, bukan instruksi (aturan 9 prompt agent).
+**Pembaruan 15 Des (ADR-023/026):** SNAPSHOT router di konteks hanya berisi angka, nama interface/profil, dan peran
+link; tidak memuat nama pelanggan, IP pelanggan, atau sandi (`GatewayTest.snapshotExplainsDownLinksWithoutCustomerData`).
+Baris `Answer language:` hanya berisi nama bahasa. Contoh belajar lokal menyimpan kode bahasa (`id`/`en`), bukan data.
 
 ## ADR-021: Galat AI, biaya, batas laju, log (2026-12-14)
 Lihat AUDIT-AGENT. `LlmGate` (satu agent sekaligus, jeda setelah 429, latar tidak bersamaan), `LlmErrors.map` per
@@ -641,3 +650,88 @@ pertama per 5 menit lebih mahal. Pola galat `/tool fetch` dan `:resolve` belum d
 | ClientDetailCard | Diagnosa/Batasi sudah ada | tetap |
 | TrafficTable, LatencyCard, PingChartCard, LogInsight | live (Query) + rowActions | tetap |
 | Notice, StatGrid, Answer | tampilan | tetap |
+
+## ADR-023: RouterGateway 3 jalur + snapshot + push (T1 revisi 15 Des, 2026-12-15)
+**Konteks.** Pantau dan agent memanggil sesi baca untuk tiap tick (interface 222 KB di RB5009); ping dan bacaan
+saling antre; agent menjawab tanpa gambaran keadaan sehingga selalu butuh putaran tool.
+**Keputusan.**
+- `RouterGateway` per router, tiga jalur terpisah. **Baca** = `SessionPool` (WinboxSession + Mutex, tetap).
+  **Push** = `WinboxSubscriber` satu koneksi per router, `LiveTable` per path (`/interface` + stats saat ada
+  penonton; `/ppp active` dipasang selama router aktif). Urutan anti-race: subscribe → isi awal lewat sesi baca →
+  replay buffer. `watch()` = callbackFlow → conflate → sample 250 ms; dilepas 5 dtk setelah penonton terakhir.
+  **Alat** = sesi terminal terpisah (`SessionPool.terminalKey`): ping ICMP `/ping address=… count=3`, `:resolve`,
+  perintah baca jaringan, dan tulis hanya lewat SafeApply.
+- Router MD5 (WinboxSubscriber menolak non-EC-SRP5) → `LiveMode.Polling`: repo membaca seperti sebelumnya.
+  Push gagal → backoff 2/4/8… maks 60 dtk; sesi baca pulih dari Failed → `resync` push.
+- `RouterRepository.ifaceSnapshot/pppActive` memakai baris push bila siap (tanpa panggilan router); DataHub
+  mendapat `kick()` dari push sehingga kartu berubah ≤ 1 dtk setelah router berubah, bukan menunggu tick 3 dtk.
+- `SnapshotStore` (memori + Room `tool_cache` kunci `snapshot`): CPU, memori, uptime, PPP aktif, jumlah akun,
+  interface down + peran/relevansi, disabled, 3 tersibuk, WAN, ping rata-rata, kosakata, peringatan. Disegarkan
+  tiap 15 dtk dari cache/push, `/ppp secret` (tanpa password) saat masuk + tiap 5 menit. Masuk ke konteks agent
+  (`toContext`, tanpa nama/IP pelanggan) sehingga pertanyaan status bisa dijawab tanpa putaran tool.
+- **Ping:** `pingStart/pingPoll` Wimb0x = Ping Speed (bps), bukan latensi; app tidak memakainya (audit: 0 pemakaian).
+  Latensi selalu dari `/ping` di sesi terminal. REST v7 tidak dipakai.
+- **Safe Mode (Ctrl+X):** belum bisa diuji di sini (butuh router). Dead-man scheduler `sw-rb-*` tetap jalur utama
+  SafeApply sampai uji "sesi terminal diputus → perubahan kembali" lulus di v6 dan v7 (LIB-REQUESTS #19).
+**Belum diuji:** push di router nyata (v7 EC-SRP5, hEX v6), frekuensi push stats interface, perilaku saat
+koneksi putus (LIB-REQUESTS #25).
+
+## ADR-024: Agent memakai snapshot dan memulai tool saat panggilan mengalir (T2 revisi 15 Des, 2026-12-15)
+- Konteks tiap pesan memuat `RouterSnapshot.toContext` (status, link down + peran, tersibuk, PPP aktif, ping,
+  peringatan). Aturan 1b: bila snapshot cukup, jawab tanpa putaran tool. `get_system_status` memakai snapshot
+  < 5 dtk.
+- Tool baca dimulai begitu `TurnEvent.Call`-nya tiba (async di SupervisorJob milik pesan), bukan setelah blok
+  jawaban model selesai; `declare_plan` langsung mengisi ① Maksud. Dedup tetap per nama+argumen.
+- Maks **3** putaran tool (sebelumnya 4), batas total 25 dtk. Batas per tool: baca 4, ping 5, **DNS 4**, jaringan 5,
+  diagnose 6 dtk.
+- Aturan 3a: `root` lalu VerdictHero ditulis paling awal agar kartu vonis tampil saat kode masih mengalir.
+- Jalur tanpa LLM tetap hanya cadangan berlabel (ADR-018); asal jawaban dicatat di `chat_messages.origin`
+  (agent/llm/local) dan `llm_requests.origin`.
+
+## ADR-025: Mode Demo, anggaran waktu terukur, Compose stabil, Baseline Profile, diagnostik per pesan (T4–T5 revisi 15 Des)
+- **Tool benar-benar mulai saat mengalir:** sebelumnya klien HTTP mengirim semua `TurnEvent.Call` baru di akhir
+  stream, sehingga ADR-024 tidak berefek di produksi. `ToolProtocol.Acc.ready()` kini melepas panggilan yang
+  lengkap di tengah stream: Anthropic saat `content_block_stop`, OpenAI saat index berikutnya mulai atau argumen
+  sudah JSON utuh.
+- **Anggaran waktu (SW_PERF, ms sejak ketukan kirim):** `agent_panel` (< 100), `agent_intent` (< 1.500),
+  `agent_first_card` (< 3.000), `agent_done` (< 6.000). Nilai yang sama disimpan di jejak (`intentMs`,
+  `firstCardMs`) dan tampil di panel proses yang dibuka.
+- **Diagnostik per pesan:** sumber data per langkah (snapshot/push/router/terminal/cache), token masuk/keluar dan
+  persen cache hit dari stream penyedia (Anthropic `message_start`/`message_delta`, OpenAI `usage` bila dikirim).
+- **Mode Demo** (Router → Percakapan & AI): panel proses tidak menciut.
+- **Prefetch spekulatif:** mengetik ≥ 3 huruf → 400 ms kemudian snapshot disegarkan bila > 5 dtk (tanpa LLM).
+- **Compose:** `app/compose-stability.conf` menandai model UI/hasil tool (data class tidak berubah) + List/Map
+  stabil, sehingga kartu dengan argumen sama tidak di-recompose. Angka live dibatasi push `sample(250)`.
+- **Baseline Profile** tulisan tangan (`src/main/baseline-prof.txt`, wildcard jalur panas) dipasang
+  ProfileInstaller; diganti profil hasil rekam Macrobenchmark bila ada perangkat. R8 full mode = bawaan AGP 9.
+**Belum diukur:** semua angka anggaran waktu dan jank (butuh HP + router + API key), lihat PERF.md.
+
+## ADR-026: Dua bahasa Indonesia/Inggris (T6 revisi 15 Des, 2026-12-15)
+- **Sumber teks:** semua teks UI di `res/values/strings.xml` (Inggris, dasar) dan `res/values-in/strings.xml`
+  (Indonesia), 1.100 teks. Kode memakai `tr(R.string.x, args)` (`i18n/L10n.kt`), format `%1$s` supaya urutan
+  argumen boleh beda antar bahasa. Ekstraksi otomatis dari kode (±1.430 literal di 54 file); yang sengaja TIDAK
+  diterjemahkan: perintah RouterOS, pola galat keluaran router (`no such item`, `bad command name`, …), header HTTP,
+  nama penyedia/produk, kode galat internal (`RateLimit`, `Stopped`, `Config`), dan teks yang hanya dibaca model
+  (hasil tool, konteks, EntityMemory).
+- **Ganti bahasa tanpa restart:** pilihan "Ikuti sistem / Bahasa Indonesia / English" di Router → Tampilan dan tombol
+  ID/EN di layar Login. `L10n.apply` membuat `Resources` berlokal pilihan; `MainActivity` membungkus UI dengan
+  `key(L10n.lang)` sehingga semua layar disusun ulang. Android 13+: disimpan juga sebagai bahasa per-app
+  (`LocaleManager`, `res/xml/locales_config.xml`), jadi Pengaturan sistem menampilkan pilihan yang sama. AppCompat
+  tidak dipakai (tidak ada di dependensi; `AppCompatDelegate` tidak diperlukan untuk `ComponentActivity`).
+- **Label enum** (tab, CrudOp, CrudEntity, ReportKind, langkah login, …) dibaca lewat getter, bukan dibekukan saat class
+  dimuat. Perbandingan teks yang ikut diterjemahkan ("Cek client", "Sandi", "Profile valid", "PERINGATAN/WARNING")
+  memakai `tr()` di kedua sisi.
+- **Angka/tanggal:** `Fmt.ID` = locale bahasa app (id-ID `1.482` dan `1,5`; en-US `1,482` dan `1.5`); satuan ringkas
+  uptime/durasi mengikuti bahasa. Nama file laporan tetap `yyyyMMdd-HHmm`.
+- **AI:** system prompt, `soul.md`, `rules.md`, dan prompt agent dalam bahasa Inggris dengan glosarium istilah
+  lapangan dua bahasa (down/mati, lemot/slow, boros/heavy user, putus/drops, …). Bahasa jawaban tidak ditulis di
+  system prompt (yang di-cache) tetapi di konteks dinamis `Answer language:`: pengaturan "Bahasa jawaban AI" =
+  Ikuti pesan (deteksi kata umum, `LangDetect`; ragu → bahasa app) / ID / EN. Few-shot: 7 ID + 3 EN.
+- **Laporan/notifikasi/galat:** PDF, CSV, notifikasi pantauan & jaring pengaman, kartu galat AI, ConfirmSheet, voucher
+  memakai `tr()` sehingga mengikuti bahasa app; ringkasan AI di PDF diminta dalam bahasa app.
+- **Belajar lokal:** `agent_memory.lang` (Room v7, AutoMigration 6→7); contoh berbahasa sama didahulukan.
+- **Unit test** `I18nTest`: kunci + placeholder sama di kedua bahasa, semua string aman diformat, tidak ada kata
+  Indonesia umum di `values/`, test JVM membaca `values-in` (test lama tetap melihat teks Indonesia), resolusi
+  pilihan bahasa, deteksi bahasa pesan, dan penjaga "tidak ada kalimat UI ditulis langsung di `ui/`".
+- **Belum diuji:** tampilan EN/ID di HP (teks Inggris yang lebih panjang bisa memotong tombol), ganti bahasa di
+  Android 8–12 vs 13+, model benar-benar menjawab sesuai `Answer language:`.

@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.tools
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import com.openui.compose.OpenUIToolProvider
 import com.openui.compose.openUITools
 import id.smartwimbox.AppGraph
@@ -116,7 +119,7 @@ class RouterTools(private val g: AppGraph) {
     // ---------------- router_overview ----------------
 
     suspend fun overview(routerId: String? = null): RouterOverview {
-        val r = (routerId?.let { g.db.routers().get(it) } ?: active()) ?: return RouterOverview("Belum ada router. Tambahkan di tab Router.", Status.off)
+        val r = (routerId?.let { g.db.routers().get(it) } ?: active()) ?: return RouterOverview(tr(R.string.s_belum_ada_router_tambahkan_di_101a0), Status.off)
         return try {
             coroutineScope {
                 val sysD = async { g.repo.systemInfo(r.id) }
@@ -139,12 +142,12 @@ class RouterTools(private val g: AppGraph) {
                 ))
 
                 val problems = mutableListOf<Pair<Status, String>>()
-                sys.cpuLoad?.let { c -> if (c >= 90) problems += Status.crit to "CPU $c%" else if (c >= 75) problems += Status.warn to "CPU $c%" }
-                if (wan != null && wan.info.running == false) problems += Status.crit to "WAN ${wan.info.name} down"
+                sys.cpuLoad?.let { c -> if (c >= 90) problems += Status.crit to tr(R.string.s_cpu_b4bd8, c) else if (c >= 75) problems += Status.warn to tr(R.string.s_cpu_b4bd8, c) }
+                if (wan != null && wan.info.running == false) problems += Status.crit to tr(R.string.s_wan_down_32595, wan.info.name)
                 val capBps = r.wanCapacityMbps?.let { it * 1_000_000L }
                 val wanPct = if (capBps != null && wan?.rxBps != null) (wan.rxBps * 100 / capBps).toInt() else null
-                if (wanPct != null && wanPct >= 90) problems += Status.warn to "WAN $wanPct% kapasitas"
-                if (temp != null && temp >= 70) problems += Status.warn to "suhu $temp°C"
+                if (wanPct != null && wanPct >= 90) problems += Status.warn to tr(R.string.s_wan_kapasitas_9681f, wanPct)
+                if (temp != null && temp >= 70) problems += Status.warn to tr(R.string.s_suhu_c_ca559, temp)
                 val status = when {
                     problems.any { it.first == Status.crit } -> Status.crit
                     problems.isNotEmpty() -> Status.warn
@@ -152,28 +155,28 @@ class RouterTools(private val g: AppGraph) {
                 }
                 val ident = sys.identity ?: r.name
                 val verdict = when (status) {
-                    Status.ok -> "$ident sehat. ${Fmt.int(activeCount)} client online."
+                    Status.ok -> tr(R.string.s_sehat_client_online_b08a6, ident, Fmt.int(activeCount))
                     else -> "$ident: " + problems.joinToString(", ") { it.second } + "."
                 }
                 val summary = listOfNotNull(
-                    topClient?.let { "Paling boros saat ini: ${it.session.username} ${Fmt.bps(it.downBps!!)}." },
-                    if (guessed) "WAN ditebak ${wan!!.info.name}; atur di tab Router." else null,
+                    topClient?.let { tr(R.string.s_paling_boros_saat_ini_50d45, it.session.username, Fmt.bps(it.downBps!!)) },
+                    if (guessed) tr(R.string.s_wan_ditebak_atur_di_tab_81427, wan!!.info.name) else null,
                 ).joinToString(" ")
                 val (rxV, rxU) = wan?.rxBps?.let { Fmt.bpsParts(it) } ?: ("–" to "")
                 val (txV, txU) = wan?.txBps?.let { Fmt.bpsParts(it) } ?: ("–" to "")
                 val facts = listOf(
-                    Fact("Online", Fmt.int(activeCount) + " client"),
-                    Fact("WAN ↓", wan?.rxBps?.let { Fmt.bps(it) } ?: "tidak tersedia", if (wan?.info?.running == false) Status.crit else Status.normal),
-                    Fact("CPU", sys.cpuLoad?.let { "$it%" } ?: "tidak tersedia", Fmt.pctStatus(sys.cpuLoad?.let { if (it >= 75) maxOf(it, 70) else it })),
+                    Fact(tr(R.string.s_online_c3e83), Fmt.int(activeCount) + " client"),
+                    Fact(tr(R.string.s_wan_cd2b0), wan?.rxBps?.let { Fmt.bps(it) } ?: tr(R.string.s_tidak_tersedia_d6b12), if (wan?.info?.running == false) Status.crit else Status.normal),
+                    Fact("CPU", sys.cpuLoad?.let { "$it%" } ?: tr(R.string.s_tidak_tersedia_d6b12), Fmt.pctStatus(sys.cpuLoad?.let { if (it >= 75) maxOf(it, 70) else it })),
                 )
                 val stats = listOfNotNull(
                     Stat("CPU", sys.cpuLoad?.toString() ?: "–", "%", sys.cpuLoad?.let { if (it >= 90) Status.crit else if (it >= 75) Status.warn else Status.normal } ?: Status.off),
-                    Stat("Online", Fmt.int(activeCount), "client"),
-                    Stat("Uptime", sys.uptimeSec?.let { Fmt.uptime(it) } ?: "–", ""),
-                    Stat("WAN ↓", rxV, rxU, if (wan?.info?.running == false) Status.crit else Status.normal),
-                    Stat("WAN ↑", txV, txU),
+                    Stat(tr(R.string.s_online_c3e83), Fmt.int(activeCount), "client"),
+                    Stat(tr(R.string.s_uptime_6aafa), sys.uptimeSec?.let { Fmt.uptime(it) } ?: "–", ""),
+                    Stat(tr(R.string.s_wan_cd2b0), rxV, rxU, if (wan?.info?.running == false) Status.crit else Status.normal),
+                    Stat(tr(R.string.s_wan_84a5a), txV, txU),
                     // total memori UNMAPPED di Wimb0x: hanya free mem yang ditampilkan (PRD §7.1).
-                    temp?.let { Stat("Suhu", "$it", "°C", if (it >= 70) Status.warn else Status.normal) }
+                    temp?.let { Stat(tr(R.string.s_suhu_9337b), "$it", "°C", if (it >= 70) Status.warn else Status.normal) }
                         ?: sys.freeMemKb?.let { Stat("Mem bebas", Fmt.kb(it).substringBefore(' '), Fmt.kb(it).substringAfter(' ')) },
                 )
                 val ov = RouterOverview(
@@ -186,10 +189,10 @@ class RouterTools(private val g: AppGraph) {
         } catch (e: RouterError) {
             cachedOverview(r)?.let { c ->
                 c.copy(
-                    verdict = "${r.name} tidak bisa dihubungi. Data di bawah dari ${r.lastOverviewAt?.let { Fmt.hm(it) } ?: "-"}.",
-                    status = Status.off, summary = e.userText, source = "cache · ${r.lastOverviewAt?.let { Fmt.ago(it) } ?: ""}", error = e.userText,
+                    verdict = tr(R.string.s_tidak_bisa_dihubungi_data_di_39692, r.name, r.lastOverviewAt?.let { Fmt.hm(it) } ?: "-"),
+                    status = Status.off, summary = e.userText, source = tr(R.string.s_cache_b8087, r.lastOverviewAt?.let { Fmt.ago(it) } ?: ""), error = e.userText,
                 )
-            } ?: RouterOverview("${r.name} tidak bisa dihubungi.", Status.off, e.userText, router = r.name, error = e.userText)
+            } ?: RouterOverview(tr(R.string.s_tidak_bisa_dihubungi_97d04, r.name), Status.off, e.userText, router = r.name, error = e.userText)
         }
     }
 
@@ -202,7 +205,7 @@ class RouterTools(private val g: AppGraph) {
                 c.verdict, Status.valueOf(c.status), c.summary,
                 c.facts.map { Fact(it.a, it.b, Status.valueOf(it.s)) },
                 c.stats.map { Stat(it.a, it.b, it.c, Status.valueOf(it.s)) },
-                "cache · ${r.lastOverviewAt?.let { Fmt.ago(it) } ?: ""}", c.router,
+                tr(R.string.s_cache_b8087, r.lastOverviewAt?.let { Fmt.ago(it) } ?: ""), c.router,
             )
         }
     }
@@ -210,7 +213,7 @@ class RouterTools(private val g: AppGraph) {
     // ---------------- top_clients ----------------
 
     suspend fun topClients(limit: Int, direction: Direction): TrafficList {
-        val r = active() ?: return TrafficList(note = "Belum ada router.")
+        val r = active() ?: return TrafficList(note = tr(R.string.s_belum_ada_router_acb9f))
         return try {
             val snap = g.repo.ifaceSnapshot(r.id)
             val profiles = g.repo.profiles(r.id).associateBy { it.name }
@@ -224,23 +227,23 @@ class RouterTools(private val g: AppGraph) {
                 val pct = lim?.takeIf { it > 0 }?.let { (rate * 100 / it).toInt() }
                 TrafficRow(
                     s.session.username, Fmt.bps(rate), pct ?: 0, Fmt.pctStatus(pct), prof?.name ?: "",
-                    listOfNotNull(s.session.remoteAddress, lim?.let { "batas ${Fmt.bps(it)}" } ?: "tanpa batas profile").joinToString(" · "),
+                    listOfNotNull(s.session.remoteAddress, lim?.let { "batas ${Fmt.bps(it)}" } ?: tr(R.string.s_tanpa_batas_profile_6a838)).joinToString(" · "),
                 )
             }
             TrafficList(
-                if (direction == Direction.download) "Client terboros" else "Upload terbesar", rows, src("/ppp active · interface"),
+                if (direction == Direction.download) tr(R.string.s_client_terboros_40d0c) else tr(R.string.s_upload_terbesar_80570), rows, src("/ppp active · interface"),
                 snap.sessions.size,
-                "${Fmt.int(snap.sessions.size)} sesi aktif" + if (excluded > 0) " · $excluded tanpa data trafik" else "",
+                tr(R.string.s_sesi_aktif_5406b, Fmt.int(snap.sessions.size)) + if (excluded > 0) tr(R.string.s_tanpa_data_trafik_7947c, excluded) else "",
             )
         } catch (e: RouterError) {
-            TrafficList("Client terboros", emptyList(), "", note = e.userText, error = e.userText)
+            TrafficList(tr(R.string.s_client_terboros_40d0c), emptyList(), "", note = e.userText, error = e.userText)
         }
     }
 
     // ---------------- interface_traffic ----------------
 
     suspend fun interfaceTraffic(name: String, sort: String, limit: Int): TrafficList {
-        val r = active() ?: return TrafficList(note = "Belum ada router.")
+        val r = active() ?: return TrafficList(note = tr(R.string.s_belum_ada_router_acb9f))
         return try {
             val snap = g.repo.ifaceSnapshot(r.id)
             val list = snap.ifaces.filter { name.isBlank() || it.info.name.equals(name, true) }
@@ -263,9 +266,9 @@ class RouterTools(private val g: AppGraph) {
                     "↓ ${i.rxBps?.let { Fmt.bps(it) } ?: "–"} · ↑ ${i.txBps?.let { Fmt.bps(it) } ?: "–"}" + (i.info.speed?.takeUnless { it.startsWith("enum") }?.let { " · $it" } ?: ""),
                 )
             }
-            TrafficList("Interface", rows, src("/interface"), list.size, if (name.isNotBlank() && rows.isEmpty()) "Interface $name tidak ditemukan." else "")
+            TrafficList(tr(R.string.s_interface_7b4db), rows, src("/interface"), list.size, if (name.isNotBlank() && rows.isEmpty()) tr(R.string.s_interface_tidak_ditemukan_8a198, name) else "")
         } catch (e: RouterError) {
-            TrafficList("Interface", emptyList(), "", note = e.userText, error = e.userText)
+            TrafficList(tr(R.string.s_interface_7b4db), emptyList(), "", note = e.userText, error = e.userText)
         }
     }
 
@@ -278,7 +281,7 @@ class RouterTools(private val g: AppGraph) {
     // ---------------- client_detail ----------------
 
     suspend fun clientDetail(input: String): ClientInfo {
-        val r = active() ?: return ClientInfo(note = "Belum ada router.")
+        val r = active() ?: return ClientInfo(note = tr(R.string.s_belum_ada_router_acb9f))
         return try {
             val secrets = g.repo.secrets(r.id)
             val snap = g.repo.ifaceSnapshot(r.id)
@@ -287,8 +290,8 @@ class RouterTools(private val g: AppGraph) {
             val exact = (secrets.map { it.name } + online).firstOrNull { it == input.trim() }
             val name = exact ?: when (val res = NameResolver.resolve(input, (secrets.map { it.name } + online).distinct())) {
                 is NameResolver.Result.Found -> res.name
-                is NameResolver.Result.Ambiguous -> return ClientInfo(input, false, suggestions = res.candidates, note = "Beberapa client cocok.")
-                is NameResolver.Result.NotFound -> return ClientInfo(input, false, suggestions = res.suggestions, note = "Client tidak ditemukan.")
+                is NameResolver.Result.Ambiguous -> return ClientInfo(input, false, suggestions = res.candidates, note = tr(R.string.s_beberapa_client_cocok_15e37))
+                is NameResolver.Result.NotFound -> return ClientInfo(input, false, suggestions = res.suggestions, note = tr(R.string.s_client_tidak_ditemukan_9e96a))
             }
             val sec = secrets.firstOrNull { it.name == name }
             val s = snap.sessions.firstOrNull { it.session.username == name }
@@ -301,7 +304,7 @@ class RouterTools(private val g: AppGraph) {
                     add(Fact("profile", sec.profile.ifBlank { "?" } + (prof?.rateLimit?.let { " · $it" } ?: "")))
                     add(Fact("secret", if (sec.disabled) "disabled" else "aktif", if (sec.disabled) Status.crit else Status.normal))
                 } else {
-                    add(Fact("secret", "tidak ada di router ini (mis. RADIUS)"))
+                    add(Fact("secret", tr(R.string.s_tidak_ada_di_router_ini_1a3cd)))
                 }
                 if (s != null) {
                     s.session.remoteAddress?.let { add(Fact("ip", it)) }
@@ -329,7 +332,7 @@ class RouterTools(private val g: AppGraph) {
     }
 
     private suspend fun diagnoseInner(input: String): Diagnosis {
-        val r = active() ?: return Diagnosis("Diagnosa", listOf(Check("Router", Status.off, "Belum ada router.")))
+        val r = active() ?: return Diagnosis(tr(R.string.s_diagnosa_ee9d5), listOf(Check(tr(R.string.s_router_6dcf1), Status.off, tr(R.string.s_belum_ada_router_acb9f))))
         return try {
             val secrets = g.repo.secrets(r.id)
             val snap = g.repo.ifaceSnapshot(r.id)
@@ -337,10 +340,10 @@ class RouterTools(private val g: AppGraph) {
             val names = (secrets.map { it.name } + snap.sessions.map { it.session.username }).distinct()
             val name = names.firstOrNull { it == input.trim() } ?: when (val res = NameResolver.resolve(input, names)) {
                 is NameResolver.Result.Found -> res.name
-                is NameResolver.Result.Ambiguous -> return Diagnosis("Diagnosa $input", listOf(Check("Nama client", Status.warn, "Beberapa cocok: ${res.candidates.joinToString(", ")}.")), "Sebut nama lengkapnya.", Status.warn)
+                is NameResolver.Result.Ambiguous -> return Diagnosis(tr(R.string.s_diagnosa_a31f7, input), listOf(Check(tr(R.string.s_nama_client_1f678), Status.warn, tr(R.string.s_beberapa_cocok_6b815, res.candidates.joinToString(", ")))), tr(R.string.s_sebut_nama_lengkapnya_546bb), Status.warn)
                 is NameResolver.Result.NotFound -> return Diagnosis(
-                    "Diagnosa $input", listOf(Check("Nama client", Status.warn, "Tidak ada akun lokal atau sesi online bernama \"$input\"." + if (res.suggestions.isNotEmpty()) " Mungkin: ${res.suggestions.joinToString(", ")}." else " Bila akun RADIUS sedang offline, ia tidak terlihat di router.")),
-                    "Coba nama lain atau cari dengan sebagian nama.", Status.warn, "/ppp secret · active",
+                    tr(R.string.s_diagnosa_a31f7, input), listOf(Check(tr(R.string.s_nama_client_1f678), Status.warn, tr(R.string.s_tidak_ada_akun_lokal_atau_c5ebc, input) + if (res.suggestions.isNotEmpty()) tr(R.string.s_mungkin_daed8, res.suggestions.joinToString(", ")) else tr(R.string.s_bila_akun_radius_sedang_offline_9d652))),
+                    tr(R.string.s_coba_nama_lain_atau_cari_12299), Status.warn, "/ppp secret · active",
                 )
             }
             val sec = secrets.firstOrNull { it.name == name }
@@ -353,7 +356,7 @@ class RouterTools(private val g: AppGraph) {
             val d = Diagnoser.run(DiagnoseInput(name, sec != null, sec?.disabled == true, sec?.profile, profiles, sess != null, sess?.uptimeSec, sess?.remoteAddress, logs, queue?.name))
             if (input.trim() != name) d.copy(title = "${d.title} (${input.trim()} → $name)") else d
         } catch (e: RouterError) {
-            Diagnosis("Diagnosa $input", listOf(Check("Koneksi router", Status.crit, e.userText)), "Diagnosa butuh koneksi ke router.", Status.crit)
+            Diagnosis(tr(R.string.s_diagnosa_a31f7, input), listOf(Check(tr(R.string.s_koneksi_router_7761a), Status.crit, e.userText)), tr(R.string.s_diagnosa_butuh_koneksi_ke_router_e2cc6), Status.crit)
         }
     }
 
@@ -373,7 +376,7 @@ class RouterTools(private val g: AppGraph) {
     }
 
     suspend fun recentLogs(topic: String, contains: String, limit: Int): LogList {
-        val r = active() ?: return LogList(error = "Belum ada router.")
+        val r = active() ?: return LogList(error = tr(R.string.s_belum_ada_router_acb9f))
         return try {
             val logs = g.repo.logs(r.id)
             storeLogs(r.id, logs)
@@ -410,7 +413,7 @@ class RouterTools(private val g: AppGraph) {
     // ---------------- ppp_events ----------------
 
     suspend fun pppEvents(sinceMinutes: Int): PppEventList {
-        val r = active() ?: return PppEventList(summary = "Belum ada router.")
+        val r = active() ?: return PppEventList(summary = tr(R.string.s_belum_ada_router_acb9f))
         val win = sinceMinutes.coerceIn(5, 10_080)
         val since = System.currentTimeMillis() - win * 60_000L
         runCatching { storeLogs(r.id, g.repo.logs(r.id)) }
@@ -423,10 +426,10 @@ class RouterTools(private val g: AppGraph) {
             TrafficRow(n, "${ts.size}×", (ts.size * 100 / DiagnosePatterns.FLAP_THRESHOLD / 2).coerceAtMost(100), if (ts.size >= DiagnosePatterns.FLAP_THRESHOLD) Status.warn else Status.normal, "putus", "terakhir ${Fmt.hm(ts.max())}")
         }
         val earliest = g.db.logs().earliest(r.id)
-        val coverage = if (earliest == null || earliest > since) " Log tersimpan baru mulai ${earliest?.let { Fmt.dayHm(it) } ?: "sekarang"}." else ""
+        val coverage = if (earliest == null || earliest > since) tr(R.string.s_log_tersimpan_baru_mulai_74d35, earliest?.let { Fmt.dayHm(it) } ?: "sekarang") else ""
         return PppEventList(
-            "Putus-sambung ${Fmt.minutes(win)} terakhir", list, total,
-            (if (total == 0) "Tidak ada sesi putus tercatat." else "${Fmt.int(total)} sesi putus dari ${per.size} client.") + coverage,
+            tr(R.string.s_putus_sambung_terakhir_e27cc, Fmt.minutes(win)), list, total,
+            (if (total == 0) tr(R.string.s_tidak_ada_sesi_putus_tercatat_126e6) else tr(R.string.s_sesi_putus_dari_client_fea9e, Fmt.int(total), per.size)) + coverage,
             "/log ppp · tersimpan",
         )
     }
@@ -440,7 +443,7 @@ class RouterTools(private val g: AppGraph) {
     }
 
     private suspend fun logInsightInner(sinceMinutes: Int, contains: String): LogInsightInfo {
-        val r = active() ?: return LogInsightInfo(summary = "Belum ada router.")
+        val r = active() ?: return LogInsightInfo(summary = tr(R.string.s_belum_ada_router_acb9f))
         val win = sinceMinutes.coerceIn(5, 10_080)
         val now = System.currentTimeMillis()
         val since = now - win * 60_000L
@@ -450,8 +453,8 @@ class RouterTools(private val g: AppGraph) {
         val dayRows = g.db.logs().since(r.id, now - 86_400_000L).size
         val earliest = g.db.logs().earliest(r.id)
         val coverage = buildString {
-            if (earliest == null || earliest > since) append("Log tersimpan baru mulai ${earliest?.let { Fmt.dayHm(it) } ?: "sekarang"}; sebelum itu tidak tercakup.")
-            if (!fresh) append(" Router tidak terjangkau; memakai log tersimpan.")
+            if (earliest == null || earliest > since) append(tr(R.string.s_log_tersimpan_baru_mulai_sebelum_452ec, earliest?.let { Fmt.dayHm(it) } ?: "sekarang"))
+            if (!fresh) append(tr(R.string.s_router_tidak_terjangkau_memakai_log_90969))
         }
         return LogAnalyzer.insight(rows, since, now, coverage.trim(), baselinePerHour = dayRows / 24.0)
     }
@@ -463,7 +466,7 @@ class RouterTools(private val g: AppGraph) {
      * terminal (3 paket, interval 200 ms) supaya satu target lambat/DNS lambat tidak menahan yang lain.
      */
     suspend fun ping(targets: List<String>, count: Int): LatencyList {
-        val r = active() ?: return LatencyList(error = "Belum ada router.")
+        val r = active() ?: return LatencyList(error = tr(R.string.s_belum_ada_router_acb9f))
         val ts = targets.take(5)
         return g.shared.run("ping|${r.id}|${ts.joinToString()}|$count") { pingNow(r, ts, count) }
     }
@@ -474,7 +477,7 @@ class RouterTools(private val g: AppGraph) {
             if (safe == null) return@map LatencyRow(t, "–", 100, Status.off)
             try {
                 val out = g.repo.ping(r.id, safe, count.coerceIn(1, 5), 200, PING_TARGET_MS)
-                if (out is id.smartwimbox.data.router.RouterRepository.PingOutcome.DnsFailed) return@map LatencyRow(safe, "DNS gagal", 100, Status.crit)
+                if (out is id.smartwimbox.data.router.RouterRepository.PingOutcome.DnsFailed) return@map LatencyRow(safe, tr(R.string.s_dns_gagal_cea6d), 100, Status.crit)
                 val res = (out as? id.smartwimbox.data.router.RouterRepository.PingOutcome.Ok)?.r ?: return@map LatencyRow(safe, "–", 0, Status.off)
                 val avg = res.avgMs
                 val st = when { res.lossPct >= 20 || avg == null -> Status.crit; avg >= 200 -> Status.crit; avg >= 80 || res.lossPct > 0 -> Status.warn; else -> Status.ok }
@@ -485,38 +488,38 @@ class RouterTools(private val g: AppGraph) {
                 LatencyRow(safe, "–", 100, Status.off)
             }
         }
-        return LatencyList("Ping dari ${r.name}", rows, src("/ping · router"))
+        return LatencyList(tr(R.string.s_ping_dari_f5bff, r.name), rows, src("/ping · router"))
     }
 
     // ---------------- netwatch_status ----------------
 
     suspend fun netwatch(): HostList {
-        val r = active() ?: return HostList(error = "Belum ada router.")
+        val r = active() ?: return HostList(error = tr(R.string.s_belum_ada_router_acb9f))
         return try {
             val rows = g.repo.netwatch(r.id).filter { !it.disabled }.map { n ->
                 // Kode status netwatch mentah (0x4) belum dipetakan di Wimb0x → tidak ditebak (PRD §0.6).
-                HostRow(n.host ?: "?", Status.off, n.status?.let { "kode $it" } ?: "", listOfNotNull(n.comment, "status belum dipetakan").joinToString(" · "))
+                HostRow(n.host ?: "?", Status.off, n.status?.let { "kode $it" } ?: "", listOfNotNull(n.comment, tr(R.string.s_status_belum_dipetakan_70508)).joinToString(" · "))
             }
-            HostList("Netwatch", rows, src("/tool netwatch"))
+            HostList(tr(R.string.s_netwatch_36794), rows, src("/tool netwatch"))
         } catch (e: RouterError) {
-            HostList("Netwatch", emptyList(), "", e.userText)
+            HostList(tr(R.string.s_netwatch_36794), emptyList(), "", e.userText)
         }
     }
 
     // ---------------- traffic_trend ----------------
 
     suspend fun trend(metric: String, minutes: Int): TrendInfo {
-        val r = active() ?: return TrendInfo("Tren")
+        val r = active() ?: return TrendInfo(tr(R.string.s_tren_16297))
         val m = metric.lowercase().ifBlank { "wan_rx" }
         val since = System.currentTimeMillis() - minutes.coerceIn(5, 1440) * 60_000L
         val pts = g.db.metrics().since(r.id, m, since)
         val step = (pts.size / 120 + 1)
         val sampled = pts.filterIndexed { i, _ -> i % step == 0 }
         val (unit, conv, title) = when (m) {
-            "wan_rx" -> Triple("Mbps", { v: Double -> v / 1e6 }, "WAN download")
-            "wan_tx" -> Triple("Mbps", { v: Double -> v / 1e6 }, "WAN upload")
+            "wan_rx" -> Triple("Mbps", { v: Double -> v / 1e6 }, tr(R.string.s_wan_download_c0b77))
+            "wan_tx" -> Triple("Mbps", { v: Double -> v / 1e6 }, tr(R.string.s_wan_upload_9466d))
             "cpu" -> Triple("%", { v: Double -> v }, "CPU")
-            "ppp_active" -> Triple("client", { v: Double -> v }, "Client aktif")
+            "ppp_active" -> Triple("client", { v: Double -> v }, tr(R.string.s_client_aktif_974ca))
             else -> Triple("", { v: Double -> v }, m)
         }
         val threshold = when (m) {
@@ -524,7 +527,7 @@ class RouterTools(private val g: AppGraph) {
             "wan_rx" -> r.wanCapacityMbps?.let { it * 0.9 }
             else -> null
         }
-        return TrendInfo("$title · ${Fmt.minutes(minutes)}", unit, sampled.map { Point(Fmt.hm(it.t), conv(it.value)) }, threshold, "riwayat lokal")
+        return TrendInfo("$title · ${Fmt.minutes(minutes)}", unit, sampled.map { Point(Fmt.hm(it.t), conv(it.value)) }, threshold, tr(R.string.s_riwayat_lokal_2f2cf))
     }
 
     // ---------------- monitor ----------------
@@ -538,9 +541,9 @@ class RouterTools(private val g: AppGraph) {
         val pct = (((System.currentTimeMillis() - run.startedAt) * 100) / (run.endsAt - run.startedAt).coerceAtLeast(1)).toInt().coerceIn(0, 100)
         val left = ((run.endsAt - System.currentTimeMillis()) / 60_000).toInt().coerceAtLeast(0)
         val metrics = listOfNotNull(
-            last?.wanRx?.let { Fmt.bpsParts(it).let { (v, u) -> Stat("WAN ↓", v, u) } },
+            last?.wanRx?.let { Fmt.bpsParts(it).let { (v, u) -> Stat(tr(R.string.s_wan_cd2b0), v, u) } },
             last?.cpu?.let { Stat("CPU", "$it", "%") },
-            last?.pppActive?.let { Stat("Online", Fmt.int(it), "") },
+            last?.pppActive?.let { Stat(tr(R.string.s_online_c3e83), Fmt.int(it), "") },
         )
         return MonitorInfo(true, run.id, run.title, pct, "sisa ${Fmt.minutes(left)}", metrics, reports)
     }
@@ -559,49 +562,49 @@ class RouterTools(private val g: AppGraph) {
         val now = System.currentTimeMillis()
         val since = (r.lastOpenedAt ?: (now - 86_400_000L)).coerceAtLeast(now - 7 * 86_400_000L)
         val events = mutableListOf<BriefEvent>()
-        g.db.metrics().peak(r.id, "wan_rx", since)?.let { p -> events += BriefEvent(Fmt.hm(p.t), Status.normal, "Puncak WAN ${Fmt.bps(p.value.toLong())}", "Tren WAN hari ini") }
+        g.db.metrics().peak(r.id, "wan_rx", since)?.let { p -> events += BriefEvent(Fmt.hm(p.t), Status.normal, tr(R.string.s_puncak_wan_cab78, Fmt.bps(p.value.toLong())), tr(R.string.s_tren_wan_hari_ini_c28c6)) }
         g.db.metrics().peak(r.id, "cpu", since)?.let { p ->
-            if (p.value >= 85) events += BriefEvent(Fmt.hm(p.t), if (p.value >= 90) Status.crit else Status.warn, "CPU sempat ${p.value.toInt()}%", "Gimana kondisi router?")
+            if (p.value >= 85) events += BriefEvent(Fmt.hm(p.t), if (p.value >= 90) Status.crit else Status.warn, tr(R.string.s_cpu_sempat_32bf8, p.value.toInt()), tr(R.string.s_gimana_kondisi_router_09a50))
         }
         val rows = g.db.logs().since(r.id, since).map { LogRow(it.time, it.topics, it.message) }
         LogAnalyzer.findings(rows, null, (now - since) / 3_600_000.0).take(4).forEach { f ->
             val t = rows.filter { row -> f.evidence.any { it == row.message } }.maxOfOrNull { it.time } ?: now
             events += BriefEvent(
                 Fmt.hm(t), f.severity, f.summary,
-                when (f.pattern) { "brute_force" -> "Log dari ${f.key}"; "ppp_flap", "ppp_auth_fail" -> "Diagnosa ${f.key}"; else -> "Ada yang aneh di log?" },
+                when (f.pattern) { "brute_force" -> tr(R.string.s_log_dari_91d6a, f.key); "ppp_flap", "ppp_auth_fail" -> tr(R.string.s_diagnosa_a31f7, f.key); else -> tr(R.string.s_ada_yang_aneh_di_log_0d859) },
             )
         }
         val disc = rows.count { LogAnalyzer.Patterns.pppDisconnect.containsMatchIn(it.message) }
-        if (disc > 0) events += BriefEvent(Fmt.hm(now), if (disc > 50) Status.warn else Status.normal, "${Fmt.int(disc)} sesi putus tercatat", "Siapa yang putus-sambung?")
+        if (disc > 0) events += BriefEvent(Fmt.hm(now), if (disc > 50) Status.warn else Status.normal, tr(R.string.s_sesi_putus_tercatat_fa777, Fmt.int(disc)), tr(R.string.s_siapa_yang_putus_sambung_a1ea1))
         val sorted = events.sortedBy { when (it.status) { Status.crit -> 0; Status.warn -> 1; else -> 2 } }.take(5)
         val list = if (sorted.none { it.status == Status.crit || it.status == Status.warn }) {
-            listOf(BriefEvent(Fmt.hm(now), Status.ok, "Semua aman sejak ${Fmt.hm(since)}" + (sorted.firstOrNull()?.let { ". ${it.text}." } ?: "."), "")) + sorted.drop(1)
+            listOf(BriefEvent(Fmt.hm(now), Status.ok, tr(R.string.s_semua_aman_sejak_19486, Fmt.hm(since)) + (sorted.firstOrNull()?.let { ". ${it.text}." } ?: "."), "")) + sorted.drop(1)
         } else sorted
-        return BriefInfo("Sejak ${if (now - since > 12 * 3_600_000L) Fmt.dayHm(since) else Fmt.hm(since)}", r.name, list)
+        return BriefInfo(tr(R.string.s_sejak_63f5d, if (now - since > 12 * 3_600_000L) Fmt.dayHm(since) else Fmt.hm(since)), r.name, list)
             .also { recentBrief[r.id] = since to Recent(now, r.id, it) }
     }
 
     // ---------------- plan_action ----------------
 
     suspend fun plan(kind: ActionKind, client: String, limit: String, duration: String): ProposalInfo {
-        val r = active() ?: return ProposalInfo(ok = false, error = "Belum ada router.")
+        val r = active() ?: return ProposalInfo(ok = false, error = tr(R.string.s_belum_ada_router_acb9f))
         return g.planner.plan(r.id, kind, client, limit, duration)
     }
 
     /** Untuk layar "Tanya" kosong: chip saran hidup dari kondisi router (PRD §24.2.1). */
     suspend fun liveSuggestions(): List<String> {
-        val r = active() ?: return listOf("Tambah router")
+        val r = active() ?: return listOf(tr(R.string.s_tambah_router_c00b3))
         val out = mutableListOf<String>()
         withTimeoutOrNull(4_000) {
             runCatching {
                 val top = topClients(1, Direction.download).rows.firstOrNull()
-                if (top != null && top.pct >= 90) out += "Batasi ${top.name}?"
+                if (top != null && top.pct >= 90) out += tr(R.string.s_batasi_50923, top.name)
             }
         }
-        if (g.db.monitor().reports(r.id, 1).firstOrNull()?.let { System.currentTimeMillis() - (it.finishedAt ?: 0) < 6 * 3_600_000L } == true) out += "Lihat laporan tadi"
+        if (g.db.monitor().reports(r.id, 1).firstOrNull()?.let { System.currentTimeMillis() - (it.finishedAt ?: 0) < 6 * 3_600_000L } == true) out += tr(R.string.s_lihat_laporan_tadi_cc36a)
         val disc = g.db.logs().since(r.id, System.currentTimeMillis() - 3_600_000L).count { LogAnalyzer.Patterns.pppDisconnect.containsMatchIn(it.message) }
-        if (disc >= 10) out += "Siapa yang putus-sambung?"
-        val defaults = listOf("Gimana kondisi router?", "Siapa paling boros?", "Cek latensi ke target saya", "Ada yang aneh di log?", "Cek client")
+        if (disc >= 10) out += tr(R.string.s_siapa_yang_putus_sambung_a1ea1)
+        val defaults = listOf(tr(R.string.s_gimana_kondisi_router_09a50), tr(R.string.s_siapa_paling_boros_bdab0), tr(R.string.s_cek_latensi_ke_target_saya_ba68b), tr(R.string.s_ada_yang_aneh_di_log_0d859), tr(R.string.s_cek_client_b5148))
         return (out + defaults).distinct().take(5)
     }
 

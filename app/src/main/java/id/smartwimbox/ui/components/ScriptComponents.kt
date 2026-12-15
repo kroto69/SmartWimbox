@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.components
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,13 +33,13 @@ fun ScriptProposal(title: String, purpose: String = "", script: String, rollback
     // Analisis cepat tanpa data router (risiko & DITOLAK); pemeriksaan lengkap di pratinjau.
     val a = remember(script) { ScriptAnalyzer.analyze(script, "preview") }
     Module(
-        title = "Usulan script", heading = title, modifier = modifier,
-        footer = { SwButton("Periksa & pratinjau", { host.openScript(title, purpose, script, rollbackHint, notes) }, kind = BtnKind.Primary, small = true) },
+        title = tr(R.string.s_usulan_script_c5774), heading = title, modifier = modifier,
+        footer = { SwButton(tr(R.string.s_periksa_pratinjau_4900a), { host.openScript(title, purpose, script, rollbackHint, notes) }, kind = BtnKind.Primary, small = true) },
     ) {
         if (purpose.isNotBlank()) Text(purpose, style = SwType.body, color = Sw.c.ink2)
-        KvRow("Perintah", "${a.lines.size}")
-        KvRow("Risiko awal", a.risk.label, valueColor = a.risk.status()?.let { Sw.c.text(it) } ?: Sw.c.ink)
+        KvRow(tr(R.string.s_perintah_ed2a2), "${a.lines.size}")
+        KvRow(tr(R.string.s_risiko_awal_529f2), a.risk.label, valueColor = a.risk.status()?.let { Sw.c.text(it) } ?: Sw.c.ink)
         a.errors.firstOrNull()?.let { Text(it, style = SwType.small, color = Sw.c.crit, modifier = Modifier.padding(top = 4.dp)) }
-        Text("Belum ada yang dijalankan. Pratinjau memeriksa terhadap data router, lalu kamu yang memutuskan.", style = SwType.small, color = Sw.c.ink3, modifier = Modifier.padding(top = 4.dp))
+        Text(tr(R.string.s_belum_ada_yang_dijalankan_pratinjau_22719), style = SwType.small, color = Sw.c.ink3, modifier = Modifier.padding(top = 4.dp))
     }
 }

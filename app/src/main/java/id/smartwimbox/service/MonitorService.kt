@@ -1,5 +1,7 @@
 package id.smartwimbox.service
 
+import id.smartwimbox.i18n.tr
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -40,7 +42,7 @@ class MonitorService : android.app.Service() {
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val g = (application as App).graph
         ensureChannels(this)
-        startInForeground(notification("Menyiapkan pantauan…", null, 0))
+        startInForeground(notification(tr(R.string.s_menyiapkan_pantauan_a78c6), null, 0))
         when (intent?.action) {
             ACTION_STOP -> intent.getStringExtra(EXTRA_RUN)?.let { id -> scope.launch { stopRun(id, early = true) } }
             else -> scope.launch {
@@ -77,10 +79,10 @@ class MonitorService : android.app.Service() {
                     val total = (run.endsAt - run.startedAt).coerceAtLeast(1)
                     val pct = (((System.currentTimeMillis() - run.startedAt) * 100) / total).toInt().coerceIn(0, 100)
                     val left = ((run.endsAt - System.currentTimeMillis()) / 60_000).coerceAtLeast(0)
-                    val remain = if (run.endsAt - run.startedAt >= id.smartwimbox.domain.monitor.MonitorMetrics.UNTIL_STOPPED_MIN * 60_000L) "sampai dihentikan" else "sisa ${Fmt.minutes(left.toInt())}"
-                    val last = listOfNotNull(live.cpu?.let { "CPU $it%" }, live.wanRx?.let { "WAN ${Fmt.bps(it)}" }, live.ppp?.let { "$it PPP" }).joinToString(" · ")
+                    val remain = if (run.endsAt - run.startedAt >= id.smartwimbox.domain.monitor.MonitorMetrics.UNTIL_STOPPED_MIN * 60_000L) tr(R.string.s_sampai_dihentikan_bdac8) else "sisa ${Fmt.minutes(left.toInt())}"
+                    val last = listOfNotNull(live.cpu?.let { tr(R.string.s_cpu_b4bd8, it) }, live.wanRx?.let { "WAN ${Fmt.bps(it)}" }, live.ppp?.let { "$it PPP" }).joinToString(" · ")
                     val text = if (live.ok) "${router.name} · $remain" + (if (last.isNotEmpty()) " · $last" else "")
-                    else "${router.name} tidak terjangkau, mencoba lagi · $remain"
+                    else tr(R.string.s_tidak_terjangkau_mencoba_lagi_5bd37, router.name, remain)
                     notify(NOTIF_RUNNING, notification(text, run.id, pct))
                 }
                 stopRun(run.id, early = false)
@@ -131,7 +133,7 @@ class MonitorService : android.app.Service() {
             .setProgress(100, pct, false)
         if (runId != null) {
             val stop = PendingIntent.getService(this, runId.hashCode(), stopIntent(this, runId), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
-            b.addAction(0, "Hentikan", stop)
+            b.addAction(0, tr(R.string.s_hentikan_90f95), stop)
         }
         return b.build()
     }
@@ -140,7 +142,7 @@ class MonitorService : android.app.Service() {
         val open = PendingIntent.getActivity(this, 1, Intent(this, MainActivity::class.java).putExtra(MainActivity.EXTRA_TAB, "pantau"), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
         return NotificationCompat.Builder(this, CH_ALERT)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle(if (recovered) "Pantauan: pulih" else "Pantauan: peringatan")
+            .setContentTitle(if (recovered) tr(R.string.s_pantauan_pulih_ca4ff) else tr(R.string.s_pantauan_peringatan_8248b))
             .setContentText(text)
             .setAutoCancel(true)
             .setContentIntent(open)
@@ -155,11 +157,11 @@ class MonitorService : android.app.Service() {
         )
         return NotificationCompat.Builder(this, CH_ALERT)
             .setSmallIcon(R.drawable.ic_stat)
-            .setContentTitle("Laporan siap")
+            .setContentTitle(tr(R.string.s_laporan_siap_06b4d))
             .setContentText(title)
             .setAutoCancel(true)
             .setContentIntent(open)
-            .addAction(0, "Lihat laporan", open)
+            .addAction(0, tr(R.string.s_lihat_laporan_8d839), open)
             .build()
     }
 
@@ -179,8 +181,8 @@ class MonitorService : android.app.Service() {
 
         fun ensureChannels(ctx: Context) {
             val nm = ctx.getSystemService(NotificationManager::class.java)
-            nm.createNotificationChannel(NotificationChannel(CH_RUNNING, "Pantauan berjalan", NotificationManager.IMPORTANCE_LOW))
-            nm.createNotificationChannel(NotificationChannel(CH_ALERT, "Peringatan & laporan", NotificationManager.IMPORTANCE_DEFAULT))
+            nm.createNotificationChannel(NotificationChannel(CH_RUNNING, tr(R.string.s_pantauan_berjalan_9358d), NotificationManager.IMPORTANCE_LOW))
+            nm.createNotificationChannel(NotificationChannel(CH_ALERT, tr(R.string.s_peringatan_laporan_40afb), NotificationManager.IMPORTANCE_DEFAULT))
         }
 
         fun start(ctx: Context) = ContextCompat.startForegroundService(ctx, Intent(ctx, MonitorService::class.java))

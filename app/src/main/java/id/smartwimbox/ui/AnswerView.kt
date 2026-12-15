@@ -1,5 +1,8 @@
 package id.smartwimbox.ui
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -69,7 +72,7 @@ fun AnswerView(
             override fun openCrud(form: id.smartwimbox.domain.crud.CrudForm) = vm.openCrud(vm.g.passwords.restoreForm(form))
             override fun openScript(title: String, purpose: String, script: String, rollbackHint: String, notes: String) = vm.openScript(title, purpose, script, rollbackHint, notes)
             override fun stopMonitor(runId: String) = vm.stopMonitor(runId)
-            override fun openReport(runId: String) = vm.local("Laporan pantauan", id.smartwimbox.domain.LocalScreens.report(runId))
+            override fun openReport(runId: String) = vm.local(tr(R.string.s_laporan_pantauan_9364a), id.smartwimbox.domain.LocalScreens.report(runId))
             override fun saveDashboard(title: String) = onSaveDashboard(title)
             override fun exportReport(req: id.smartwimbox.domain.report.ReportRequest, share: Boolean) {
                 vm.export.value = id.smartwimbox.ui.report.ExportRequest(req, share)
@@ -80,7 +83,7 @@ fun AnswerView(
             override fun pingNow() = vm.pingNow()
             override fun retry() = vm.retryRouter()
             override fun searchClients(query: String, onlineOnly: Boolean, prefix: Boolean) =
-                vm.local(if (prefix) "Cari yang diawali $query" else "Cari $query online", id.smartwimbox.domain.LocalScreens.searchClients(query, onlineOnly, prefix))
+                vm.local(if (prefix) tr(R.string.s_cari_yang_diawali_c4527, query) else tr(R.string.s_cari_online_daa04, query), id.smartwimbox.domain.LocalScreens.searchClients(query, onlineOnly, prefix))
             override fun prefill(text: String) { vm.prefill.value = text }
             override fun revealSecret(name: String, onResult: (String?) -> Unit) = vm.revealSecret(name, onResult)
             override val dashboardMode = dashboardMode
@@ -94,7 +97,7 @@ fun AnswerView(
             on(SaveDashboardAction) { onSaveDashboard(it.name) }
             on(OpenClientAction) { vm.rowAction(RowAction.detail, it.name) }
             on(OpenRouterPickerAction) { vm.pickerOpen.value = true }
-            on(PinCardAction) { onSaveDashboard("Disematkan") }
+            on(PinCardAction) { onSaveDashboard(tr(R.string.s_disematkan_57b7b)) }
         }
     }
     val bad = fatal
@@ -102,9 +105,9 @@ fun AnswerView(
         // Model kecil yang salah format: jangan tampilkan layar kosong atau teks mentah (PRD §25.3).
         Module("JAWABAN", modifier = modifier) {
             Column(Modifier.padding(vertical = 8.dp)) {
-                Text("Jawaban ini tidak bisa ditampilkan dengan benar.", style = SwType.body, color = Sw.c.ink)
+                Text(tr(R.string.s_jawaban_ini_tidak_bisa_ditampilkan_b6598), style = SwType.body, color = Sw.c.ink)
                 Text(bad.take(2).joinToString("; ").take(160), style = SwType.monoSmall, color = Sw.c.ink3, modifier = Modifier.padding(top = 4.dp))
-                CmdRow(listOf("Coba lagi"), { onFatal(bad) }, Modifier.padding(top = 8.dp))
+                CmdRow(listOf(tr(R.string.s_coba_lagi_3a4d2)), { onFatal(bad) }, Modifier.padding(top = 8.dp))
             }
         }
         return

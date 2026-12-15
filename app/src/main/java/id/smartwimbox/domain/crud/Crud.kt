@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.crud
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import java.security.SecureRandom
 import java.time.LocalDate
 import java.time.LocalDateTime
@@ -14,14 +17,18 @@ import java.util.Locale
  * Model AI tidak pernah menulis perintah: semua teks perintah di sini dibangun APP dari nilai formulir.
  */
 
-enum class CrudEntity(val label: String, val cliPath: String) {
+enum class CrudEntity(private val labelSrc: Any, val cliPath: String) {
     Pppoe("PPPoE", "/ppp secret"),
-    Queue("Queue", "/queue simple"),
-    Hotspot("Hotspot", "/ip hotspot user"),
+    Queue(R.string.s_queue_d325f, "/queue simple"),
+    Hotspot(R.string.s_hotspot_49e03, "/ip hotspot user"),
+;
+    val label: String get() = id.smartwimbox.i18n.L10n.text(labelSrc)
 }
 
-enum class CrudOp(val label: String) {
-    Create("Buat"), Update("Ubah"), Delete("Hapus"), Enable("Aktifkan"), Disable("Nonaktifkan"), Batch("Buat banyak"),
+enum class CrudOp(private val labelSrc: Any) {
+    Create(R.string.s_buat_8df3d), Update(R.string.s_ubah_0d4e8), Delete(R.string.s_hapus_9d053), Enable(R.string.s_aktifkan_b2fe9), Disable(R.string.s_nonaktifkan_42191), Batch(R.string.s_buat_banyak_6a1b6),
+;
+    val label: String get() = id.smartwimbox.i18n.L10n.text(labelSrc)
 }
 
 /**
@@ -52,10 +59,12 @@ data class CrudForm(
     val limitQuota: String = "",
 )
 
-enum class Charset(val label: String, val chars: String) {
-    Digits("Angka", "23456789"),
-    Lower("Huruf kecil", "abcdefghijkmnpqrstuvwxyz"),
-    Alnum("Huruf + angka", "abcdefghijkmnpqrstuvwxyz23456789"),
+enum class Charset(private val labelSrc: Any, val chars: String) {
+    Digits(R.string.s_angka_35596, "23456789"),
+    Lower(R.string.s_huruf_kecil_f41a7, "abcdefghijkmnpqrstuvwxyz"),
+    Alnum(R.string.s_huruf_angka_1c668, "abcdefghijkmnpqrstuvwxyz23456789"),
+;
+    val label: String get() = id.smartwimbox.i18n.L10n.text(labelSrc)
 }
 
 /** Satu baris "sebelum → sesudah" di pratinjau. */
@@ -232,13 +241,13 @@ object RollbackPlanner {
         val p = f.entity.cliPath
         val byComment = "$p remove [find comment~${RouterScripts.q("sw:$actionId")}]"
         return when (f.op) {
-            CrudOp.Create, CrudOp.Batch -> Rollback(listOf(byComment), true, "Entri berkomentar sw:$actionId dihapus.")
-            CrudOp.Delete -> Rollback(listOf("$p enable [find name=${RouterScripts.q(f.target)}]"), true, "Entri hanya dinonaktifkan sampai OK; pembatalan mengaktifkannya lagi.")
-            CrudOp.Enable -> Rollback(listOf("$p disable [find name=${RouterScripts.q(f.target)}]"), true, "Status dikembalikan (nonaktif).")
-            CrudOp.Disable -> Rollback(listOf("$p enable [find name=${RouterScripts.q(f.target)}]"), true, "Status dikembalikan (aktif).")
+            CrudOp.Create, CrudOp.Batch -> Rollback(listOf(byComment), true, tr(R.string.s_entri_berkomentar_sw_dihapus_55622, actionId))
+            CrudOp.Delete -> Rollback(listOf("$p enable [find name=${RouterScripts.q(f.target)}]"), true, tr(R.string.s_entri_hanya_dinonaktifkan_sampai_ok_345bf))
+            CrudOp.Enable -> Rollback(listOf("$p disable [find name=${RouterScripts.q(f.target)}]"), true, tr(R.string.s_status_dikembalikan_nonaktif_8b053))
+            CrudOp.Disable -> Rollback(listOf("$p enable [find name=${RouterScripts.q(f.target)}]"), true, tr(R.string.s_status_dikembalikan_aktif_ad284))
             CrudOp.Update -> {
-                if (f.password.isNotBlank()) return Rollback(emptyList(), false, "Sandi lama tidak pernah dibaca app, jadi ubah sandi tidak bisa dibatalkan otomatis.")
-                val b = before ?: return Rollback(emptyList(), false, "Nilai lama tidak terbaca.")
+                if (f.password.isNotBlank()) return Rollback(emptyList(), false, tr(R.string.s_sandi_lama_tidak_pernah_dibaca_dbe29))
+                val b = before ?: return Rollback(emptyList(), false, tr(R.string.s_nilai_lama_tidak_terbaca_a0550))
                 val sets = buildList {
                     if (f.name.isNotBlank() && f.name != f.target) add("name=${RouterScripts.q(b.name)}")
                     if (f.profile.isNotBlank() && b.profile != null) add("profile=${RouterScripts.q(b.profile)}")
@@ -246,8 +255,8 @@ object RollbackPlanner {
                     if (f.queueTarget.isNotBlank() && b.target != null) add("target=${RouterScripts.q(b.target)}")
                 }
                 val current = f.name.takeIf { it.isNotBlank() } ?: f.target
-                if (sets.isEmpty()) Rollback(emptyList(), false, "Tidak ada nilai yang bisa dikembalikan.")
-                else Rollback(listOf("$p set [find name=${RouterScripts.q(current)}] ${sets.joinToString(" ")}"), true, "Nilai lama dikembalikan.")
+                if (sets.isEmpty()) Rollback(emptyList(), false, tr(R.string.s_tidak_ada_nilai_yang_bisa_fabf5))
+                else Rollback(listOf("$p set [find name=${RouterScripts.q(current)}] ${sets.joinToString(" ")}"), true, tr(R.string.s_nilai_lama_dikembalikan_87aac))
             }
         }
     }
@@ -350,36 +359,36 @@ object CrudValidator {
         val lowerNames = names.mapTo(HashSet()) { it.lowercase() }
         when (f.op) {
             CrudOp.Create -> {
-                if (f.name.isBlank()) e["name"] = "Wajib diisi."
-                else if (!RouterScripts.validName(f.name)) e["name"] = "Nama tidak valid (tanpa spasi di ujung/karakter kontrol, maks 64)."
-                else if (f.name.lowercase() in lowerNames) e["name"] = "Nama sudah ada di router."
-                if (f.entity != CrudEntity.Queue && f.password.isBlank()) e["password"] = "Wajib diisi."
-                if (f.password.isNotEmpty() && !RouterScripts.safe(f.password)) e["password"] = "Sandi berisi karakter tidak sah."
+                if (f.name.isBlank()) e["name"] = tr(R.string.s_wajib_diisi_37677)
+                else if (!RouterScripts.validName(f.name)) e["name"] = tr(R.string.s_nama_tidak_valid_tanpa_spasi_48c79)
+                else if (f.name.lowercase() in lowerNames) e["name"] = tr(R.string.s_nama_sudah_ada_di_router_db14c)
+                if (f.entity != CrudEntity.Queue && f.password.isBlank()) e["password"] = tr(R.string.s_wajib_diisi_37677)
+                if (f.password.isNotEmpty() && !RouterScripts.safe(f.password)) e["password"] = tr(R.string.s_sandi_berisi_karakter_tidak_sah_fef5e)
                 if (f.entity == CrudEntity.Queue) {
-                    if (!cidr.matches(f.queueTarget)) e["queueTarget"] = "Isi IP target, mis. 10.10.1.5/32."
-                    if (!rate.matches(f.maxLimit)) e["maxLimit"] = "Format kecepatan up/down, mis. 10M/10M."
+                    if (!cidr.matches(f.queueTarget)) e["queueTarget"] = tr(R.string.s_isi_ip_target_mis_10_f238b)
+                    if (!rate.matches(f.maxLimit)) e["maxLimit"] = tr(R.string.s_format_kecepatan_up_down_mis_93244)
                 }
             }
             CrudOp.Update -> {
-                if (f.target.isBlank() || f.target.lowercase() !in lowerNames) e["target"] = "Entri \"${f.target}\" tidak ada di router."
-                if (f.name.isNotBlank() && f.name != f.target && f.name.lowercase() in lowerNames) e["name"] = "Nama sudah ada."
-                if (f.name.isNotBlank() && !RouterScripts.validName(f.name)) e["name"] = "Nama tidak valid."
-                if (f.maxLimit.isNotBlank() && !rate.matches(f.maxLimit)) e["maxLimit"] = "Format kecepatan up/down, mis. 10M/10M."
-                if (f.queueTarget.isNotBlank() && !cidr.matches(f.queueTarget)) e["queueTarget"] = "IP target tidak valid."
-                if (f.password.isNotEmpty() && !RouterScripts.safe(f.password)) e["password"] = "Sandi berisi karakter tidak sah."
-                if (f.profile.isBlank() && f.password.isBlank() && f.maxLimit.isBlank() && f.queueTarget.isBlank() && (f.name.isBlank() || f.name == f.target)) e["form"] = "Tidak ada yang diubah."
+                if (f.target.isBlank() || f.target.lowercase() !in lowerNames) e["target"] = tr(R.string.s_entri_tidak_ada_di_router_93e2c, f.target)
+                if (f.name.isNotBlank() && f.name != f.target && f.name.lowercase() in lowerNames) e["name"] = tr(R.string.s_nama_sudah_ada_7d7c8)
+                if (f.name.isNotBlank() && !RouterScripts.validName(f.name)) e["name"] = tr(R.string.s_nama_tidak_valid_3a61c)
+                if (f.maxLimit.isNotBlank() && !rate.matches(f.maxLimit)) e["maxLimit"] = tr(R.string.s_format_kecepatan_up_down_mis_93244)
+                if (f.queueTarget.isNotBlank() && !cidr.matches(f.queueTarget)) e["queueTarget"] = tr(R.string.s_ip_target_tidak_valid_57e65)
+                if (f.password.isNotEmpty() && !RouterScripts.safe(f.password)) e["password"] = tr(R.string.s_sandi_berisi_karakter_tidak_sah_fef5e)
+                if (f.profile.isBlank() && f.password.isBlank() && f.maxLimit.isBlank() && f.queueTarget.isBlank() && (f.name.isBlank() || f.name == f.target)) e["form"] = tr(R.string.s_tidak_ada_yang_diubah_dc259)
             }
             CrudOp.Delete, CrudOp.Enable, CrudOp.Disable ->
-                if (f.target.isBlank() || f.target.lowercase() !in lowerNames) e["target"] = "Entri \"${f.target}\" tidak ada di router."
+                if (f.target.isBlank() || f.target.lowercase() !in lowerNames) e["target"] = tr(R.string.s_entri_tidak_ada_di_router_93e2c, f.target)
             CrudOp.Batch -> {
-                if (f.count !in 1..500) e["count"] = "Jumlah 1–500."
-                if (f.userLen !in 4..16 || f.passLen !in 4..16) e["len"] = "Panjang 4–16."
-                if (f.prefix.isNotEmpty() && !RouterScripts.validName(f.prefix)) e["prefix"] = "Prefix tidak valid."
-                if (f.limitUptime.isNotBlank() && !uptime.matches(f.limitUptime)) e["limitUptime"] = "Format mis. 1h, 30m, 1d."
+                if (f.count !in 1..500) e["count"] = tr(R.string.s_jumlah_1_500_222e7)
+                if (f.userLen !in 4..16 || f.passLen !in 4..16) e["len"] = tr(R.string.s_panjang_4_16_f54d0)
+                if (f.prefix.isNotEmpty() && !RouterScripts.validName(f.prefix)) e["prefix"] = tr(R.string.s_prefix_tidak_valid_4d44a)
+                if (f.limitUptime.isNotBlank() && !uptime.matches(f.limitUptime)) e["limitUptime"] = tr(R.string.s_format_mis_1h_30m_1d_6bcf5)
             }
         }
-        if (f.profile.isNotBlank() && profiles != null && f.profile !in profiles) e["profile"] = "Profil \"${f.profile}\" tidak ada. Pilih dari daftar."
-        if (f.server.isNotBlank() && servers != null && f.server !in servers) e["server"] = "Server \"${f.server}\" tidak ada."
+        if (f.profile.isNotBlank() && profiles != null && f.profile !in profiles) e["profile"] = tr(R.string.s_profil_tidak_ada_pilih_dari_72374, f.profile)
+        if (f.server.isNotBlank() && servers != null && f.server !in servers) e["server"] = tr(R.string.s_server_tidak_ada_7c606, f.server)
         return e
     }
 

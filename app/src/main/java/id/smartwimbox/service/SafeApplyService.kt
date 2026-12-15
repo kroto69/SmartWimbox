@@ -1,5 +1,7 @@
 package id.smartwimbox.service
 
+import id.smartwimbox.i18n.tr
+
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -37,7 +39,7 @@ class SafeApplyService : android.app.Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val id = intent?.getStringExtra(EXTRA_ID)
-        val title = intent?.getStringExtra(EXTRA_TITLE) ?: "Perubahan router"
+        val title = intent?.getStringExtra(EXTRA_TITLE) ?: tr(R.string.s_perubahan_router_b0d13)
         val deadline = intent?.getLongExtra(EXTRA_DEADLINE, 0L) ?: 0L
         // Wajib memanggil startForeground di setiap start (startForegroundService).
         val type = if (Build.VERSION.SDK_INT >= 29) ServiceInfo.FOREGROUND_SERVICE_TYPE_DATA_SYNC else 0
@@ -57,7 +59,7 @@ class SafeApplyService : android.app.Service() {
         timers[id]?.cancel()
         timers[id] = scope.launch {
             delay((deadline - System.currentTimeMillis()).coerceAtLeast(0) + 1_000)
-            nm().notify(notifId(id), done("$title dibatalkan otomatis oleh router (waktu habis)."))
+            nm().notify(notifId(id), done(tr(R.string.s_dibatalkan_otomatis_oleh_router_waktu_02ebb, title)))
             timers.remove(id)
             finishIfIdle()
         }
@@ -73,7 +75,7 @@ class SafeApplyService : android.app.Service() {
             }.onFailure { e ->
                 // Gagal OK/Urungkan: peringatan menetap, tombol tetap ada (Bagian 6.6d).
                 val a = g.db.safeActions().get(id)
-                nm().notify(notifId(id), pending(id, "Gagal: ${e.message}", a?.deadlineAt ?: System.currentTimeMillis()))
+                nm().notify(notifId(id), pending(id, tr(R.string.s_gagal_40ce8, e.message), a?.deadlineAt ?: System.currentTimeMillis()))
             }
             finishIfIdle()
         }
@@ -93,7 +95,7 @@ class SafeApplyService : android.app.Service() {
     private fun openApp(): PendingIntent = PendingIntent.getActivity(this, 2, Intent(this, MainActivity::class.java), PendingIntent.FLAG_IMMUTABLE or PendingIntent.FLAG_UPDATE_CURRENT)
 
     private fun foreground(): Notification = NotificationCompat.Builder(this, CH_SAFE)
-        .setSmallIcon(R.drawable.ic_stat).setContentTitle("Jaring pengaman aktif").setContentText("Menunggu OK untuk perubahan router.")
+        .setSmallIcon(R.drawable.ic_stat).setContentTitle(tr(R.string.s_jaring_pengaman_aktif_7f08e)).setContentText(tr(R.string.s_menunggu_ok_untuk_perubahan_router_e9577))
         .setOngoing(true).setContentIntent(openApp()).setPriority(NotificationCompat.PRIORITY_LOW).build()
 
     private fun pending(id: String, title: String, deadline: Long): Notification {
@@ -102,16 +104,16 @@ class SafeApplyService : android.app.Service() {
         return NotificationCompat.Builder(this, CH_SAFE)
             .setSmallIcon(R.drawable.ic_stat)
             .setContentTitle(title)
-            .setContentText("Dibatalkan otomatis saat hitung mundur habis, kecuali kamu menekan OK.")
+            .setContentText(tr(R.string.s_dibatalkan_otomatis_saat_hitung_mundur_919be))
             .setWhen(deadline).setUsesChronometer(true).setChronometerCountDown(true).setShowWhen(true)
             .setOngoing(true).setOnlyAlertOnce(true).setContentIntent(openApp())
-            .addAction(0, "OK, permanenkan", action(ACTION_OK, 1))
-            .addAction(0, "Urungkan sekarang", action(ACTION_UNDO, 2))
+            .addAction(0, tr(R.string.s_ok_permanenkan_39c55), action(ACTION_OK, 1))
+            .addAction(0, tr(R.string.s_urungkan_sekarang_e7901), action(ACTION_UNDO, 2))
             .build()
     }
 
     private fun done(text: String): Notification = NotificationCompat.Builder(this, CH_SAFE)
-        .setSmallIcon(R.drawable.ic_stat).setContentTitle("Perubahan router").setContentText(text)
+        .setSmallIcon(R.drawable.ic_stat).setContentTitle(tr(R.string.s_perubahan_router_b0d13)).setContentText(text)
         .setStyle(NotificationCompat.BigTextStyle().bigText(text)).setAutoCancel(true).setContentIntent(openApp()).build()
 
     override fun onDestroy() { scope.cancel(); super.onDestroy() }
@@ -128,7 +130,7 @@ class SafeApplyService : android.app.Service() {
 
         fun ensureChannel(ctx: Context) {
             ctx.getSystemService(NotificationManager::class.java)
-                .createNotificationChannel(NotificationChannel(CH_SAFE, "Perubahan menunggu OK", NotificationManager.IMPORTANCE_HIGH))
+                .createNotificationChannel(NotificationChannel(CH_SAFE, tr(R.string.s_perubahan_menunggu_ok_861da), NotificationManager.IMPORTANCE_HIGH))
         }
 
         fun start(ctx: Context, id: String, title: String, deadline: Long) = runCatching {

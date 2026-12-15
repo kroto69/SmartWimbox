@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.components
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
@@ -108,29 +111,29 @@ fun PingPanel(title: String, rows: List<LatencyRow> = emptyList(), source: Strin
     val c = Sw.c
     val (refreshing, startRefresh) = rememberRefreshing(rows)
     var open by rememberSaveable { mutableStateOf<String?>(null) }
-    Module(title = "Ping", heading = title, source = source, modifier = modifier, contentPadding = false,
-        footer = onRefresh?.let { r -> { SwButton(if (refreshing) "Memuat…" else "Ping ulang", { startRefresh(); r() }, small = true, icon = SwIcon.refresh, loading = refreshing, enabled = !refreshing) } }) {
+    Module(title = tr(R.string.s_ping_6b68e), heading = title, source = source, modifier = modifier, contentPadding = false,
+        footer = onRefresh?.let { r -> { SwButton(if (refreshing) tr(R.string.s_memuat_4f4ae) else tr(R.string.s_ping_ulang_9d81e), { startRefresh(); r() }, small = true, icon = SwIcon.refresh, loading = refreshing, enabled = !refreshing) } }) {
         if (rows.isEmpty()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                Text("Ping dari router berjalan, hasil menyusul…", style = SwType.small, color = c.ink3)
+                Text(tr(R.string.s_ping_dari_router_berjalan_hasil_c6633), style = SwType.small, color = c.ink3)
                 Skeleton(widthFraction = 0.8f); Skeleton(widthFraction = 0.6f)
             }
             return@Module
         }
         rows.forEachIndexed { i, r ->
             if (i > 0) HRule()
-            Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Detail ${r.target}") { open = if (open == r.target) null else r.target }
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = tr(R.string.s_detail_c5e64, r.target)) { open = if (open == r.target) null else r.target }
                 .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Led(r.status)
                     Text(r.target, style = SwType.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
                     Text(if (r.rttText == "–") "–" else "${r.rttText} ms", style = SwType.mono, color = c.ink)
-                    Text("loss ${r.lossPct}%", style = SwType.monoSmall, color = if (r.lossPct > 0) c.warn else c.ink3)
+                    Text(tr(R.string.s_loss_64ec0, r.lossPct), style = SwType.monoSmall, color = if (r.lossPct > 0) c.warn else c.ink3)
                 }
                 if (open == r.target) {
                     if (r.note.isNotBlank()) Text(r.note, style = SwType.small, color = c.ink2, modifier = Modifier.padding(top = 4.dp))
                     if (r.points.size >= 2) Sparkline(r.points.map { it.toDouble() }, Modifier.fillMaxWidth().height(28.dp).padding(top = 6.dp))
-                    else Text("Riwayat belum cukup untuk grafik.", style = SwType.small, color = c.ink3, modifier = Modifier.padding(top = 4.dp))
+                    else Text(tr(R.string.s_riwayat_belum_cukup_untuk_grafik_f64aa), style = SwType.small, color = c.ink3, modifier = Modifier.padding(top = 4.dp))
                 } else if (r.note.isNotBlank()) Text(r.note, style = SwType.monoSmall, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
@@ -143,7 +146,7 @@ private fun NetCheckCard(kind: String, title: String, rows: List<NetRow>, summar
     val (refreshing, startRefresh) = rememberRefreshing(rows)
     var open by rememberSaveable { mutableStateOf<String?>(null) }
     Module(title = kind, heading = title.ifBlank { kind }, source = source, modifier = modifier, contentPadding = false,
-        footer = onRefresh?.let { r -> { SwButton(if (refreshing) "Memuat…" else "Tes lagi", { startRefresh(); r() }, small = true, icon = SwIcon.refresh, loading = refreshing, enabled = !refreshing) } }) {
+        footer = onRefresh?.let { r -> { SwButton(if (refreshing) tr(R.string.s_memuat_4f4ae) else tr(R.string.s_tes_lagi_ba289), { startRefresh(); r() }, small = true, icon = SwIcon.refresh, loading = refreshing, enabled = !refreshing) } }) {
         if (rows.isEmpty()) {
             Column(Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 Text(emptyText, style = SwType.small, color = c.ink3)
@@ -154,7 +157,7 @@ private fun NetCheckCard(kind: String, title: String, rows: List<NetRow>, summar
         if (summary.isNotBlank()) Text(summary, style = SwType.small, color = c.ink2, modifier = Modifier.padding(horizontal = 12.dp, vertical = 8.dp))
         rows.forEachIndexed { i, r ->
             if (i > 0 || summary.isNotBlank()) HRule()
-            Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Bukti ${r.host}") { open = if (open == r.host) null else r.host }
+            Column(Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = tr(R.string.s_bukti_61ea7, r.host)) { open = if (open == r.host) null else r.host }
                 .heightIn(min = 48.dp).padding(horizontal = 12.dp, vertical = 10.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Led(r.status)
@@ -181,7 +184,7 @@ private fun NetCheckCard(kind: String, title: String, rows: List<NetRow>, summar
 @OpenUIComponent
 @Composable
 fun DnsCheck(title: String, rows: List<NetRow> = emptyList(), summary: String = "", source: String = "", onRefresh: OpenUIActionPlan? = null, modifier: Modifier = Modifier) =
-    NetCheckCard("DNS", title, rows, summary, source, onRefresh, "Tes DNS dari router berjalan, hasil menyusul…", modifier)
+    NetCheckCard("DNS", title, rows, summary, source, onRefresh, tr(R.string.s_tes_dns_dari_router_berjalan_87904), modifier)
 
 /**
  * Hasil cek blokir di router per host (firewall filter/raw, address-list, layer7, DNS static). Ketuk baris =
@@ -196,7 +199,7 @@ fun DnsCheck(title: String, rows: List<NetRow> = emptyList(), summary: String = 
 @OpenUIComponent
 @Composable
 fun BlockCheck(title: String, rows: List<NetRow> = emptyList(), summary: String = "", source: String = "", onRefresh: OpenUIActionPlan? = null, modifier: Modifier = Modifier) =
-    NetCheckCard("Blokir", title, rows, summary, source, onRefresh, "Memeriksa firewall dan DNS static, hasil menyusul…", modifier)
+    NetCheckCard(tr(R.string.s_blokir_67a8a), title, rows, summary, source, onRefresh, tr(R.string.s_memeriksa_firewall_dan_dns_static_489db), modifier)
 
 /**
  * Daftar interface dengan LED, peran (WAN/uplink/akses/port kosong), dan trafik sekarang. Ketuk baris = grafik
@@ -213,22 +216,22 @@ fun InterfaceList(title: String, rows: List<IfaceRow> = emptyList(), total: Int 
     val c = Sw.c
     val host = LocalSwHost.current
     var all by rememberSaveable { mutableStateOf(false) }
-    Module(title = "Interface", heading = title, source = source, modifier = modifier, contentPadding = false,
+    Module(title = tr(R.string.s_interface_7b4db), heading = title, source = source, modifier = modifier, contentPadding = false,
         footer = if (total > rows.size || (rows.size > 5 && !all)) ({
-            SwButton(if (all) "Ringkas" else "Lihat semua ($total)", { if (total > rows.size) host.feature("open_tab", "router") else all = !all }, small = true)
+            SwButton(if (all) tr(R.string.s_ringkas_58467) else tr(R.string.s_lihat_semua_62d40, total), { if (total > rows.size) host.feature("open_tab", "router") else all = !all }, small = true)
         }) else null) {
-        if (rows.isEmpty()) { Box(Modifier.padding(12.dp)) { EmptyOrSkeleton("Tidak ada interface yang cocok.") }; return@Module }
+        if (rows.isEmpty()) { Box(Modifier.padding(12.dp)) { EmptyOrSkeleton(tr(R.string.s_tidak_ada_interface_yang_cocok_b4a5e)) }; return@Module }
         (if (all) rows else rows.take(5)).forEachIndexed { i, r ->
             if (i > 0) HRule()
             Row(
-                Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = "Grafik live ${r.name}") { host.feature("open_iface", r.name) }
+                Modifier.fillMaxWidth().clickable(role = Role.Button, onClickLabel = tr(R.string.s_grafik_live_d26e3, r.name)) { host.feature("open_iface", r.name) }
                     .heightIn(min = 52.dp).padding(horizontal = 12.dp, vertical = 8.dp),
                 verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 Led(r.status)
                 Column(Modifier.weight(1f)) {
                     Text(r.name, style = SwType.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                    Text(listOf(r.stateText, r.role, r.type).filter { it.isNotBlank() }.joinToString(" · ") + if (!r.relevant) " · tidak relevan" else "",
+                    Text(listOf(r.stateText, r.role, r.type).filter { it.isNotBlank() }.joinToString(" · ") + if (!r.relevant) tr(R.string.s_tidak_relevan_8e5d6) else "",
                         style = SwType.monoSmall, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
                 Column(horizontalAlignment = Alignment.End) {
@@ -336,7 +339,7 @@ fun Expandable(title: String, children: OpenUIChildren, modifier: Modifier = Mod
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(title, style = SwType.title, color = c.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(if (open) "Tutup" else "Buka", style = SwType.buttonSm, color = c.ink2)
+            Text(if (open) tr(R.string.s_tutup_06cde) else tr(R.string.s_buka_a82a3), style = SwType.buttonSm, color = c.ink2)
             Spacer(Modifier.width(4.dp))
         }
         if (open) children()

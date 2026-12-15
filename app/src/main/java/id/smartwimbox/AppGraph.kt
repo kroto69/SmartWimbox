@@ -1,5 +1,8 @@
 package id.smartwimbox
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import android.content.Context
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
@@ -99,7 +102,27 @@ class AppGraph(val context: Context) {
             }
         })
     }
-    val repo by lazy { RouterRepository(pool, ::creds) }
+    val repo by lazy { RouterRepository(pool, ::creds).also { it.gateway = gateway } }
+    /** ADR-023: tiga jalur per router (baca, push, alat). */
+    val gateway by lazy {
+        id.smartwimbox.data.router.RouterGateway(scope, pool, ::creds).also { gw ->
+            // Sesi baca gagal lalu hangat lagi = koneksi ke router sempat putus: sambung ulang jalur push juga.
+            scope.launch {
+                val failed = HashSet<String>()
+                pool.states.collect { m ->
+                    m.forEach { (rid, st) ->
+                        when (st.phase) {
+                            id.smartwimbox.data.router.ConnPhase.Failed -> failed += rid
+                            id.smartwimbox.data.router.ConnPhase.Warm -> if (failed.remove(rid)) gw.resync(rid)
+                            else -> Unit
+                        }
+                    }
+                }
+            }
+        }
+    }
+    /** ADR-023: snapshot ringkas per router (memori + Room), dipakai Pantau, konteks agent, dan tool. */
+    val snapshots by lazy { id.smartwimbox.domain.snapshot.SnapshotStore(this) }
     val proposals = ProposalStore()
     val planner by lazy {
         ActionPlanner(repo, db.routers(), proposals) {
@@ -219,7 +242,7 @@ object Alerts {
         if (quiet) return
         val items = mutableListOf<Pair<String, String>>()
         if (ov == null || ov.error.isNotBlank()) {
-            if (r.lastSeenAt == null || System.currentTimeMillis() - (r.lastSeenAt) > 5 * 60_000L) items += "down" to "${r.name} tidak bisa dihubungi."
+            if (r.lastSeenAt == null || System.currentTimeMillis() - (r.lastSeenAt) > 5 * 60_000L) items += "down" to tr(R.string.s_tidak_bisa_dihubungi_97d04, r.name)
         } else {
             ov.facts.firstOrNull { it.label == "CPU" }?.value?.removeSuffix("%")?.toIntOrNull()?.let { if (it >= 90) items += "cpu" to "${r.name}: CPU $it%." }
             if (ov.facts.any { it.label.startsWith("WAN") && it.status == id.smartwimbox.ui.theme.Status.crit }) items += "wan" to "${r.name}: WAN down."

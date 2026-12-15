@@ -1,5 +1,9 @@
 package id.smartwimbox.ui.screens
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -78,7 +82,7 @@ fun PantauScreen(vm: AppViewModel) {
             horizontalArrangement = Arrangement.spacedBy(6.dp),
         ) {
             items(dashboards, key = { it.id }) { d -> SelectChip(d.name, d.id == current?.id) { selected = d.id } }
-            item { SelectChip("+ Buat", false) { vm.tab.value = Tab.Tanya } }
+            item { SelectChip(tr(R.string.s_buat_1d0d5), false) { vm.tab.value = Tab.Tanya } }
         }
         PullToRefreshBox(
             isRefreshing = refreshing,
@@ -107,10 +111,10 @@ fun PantauScreen(vm: AppViewModel) {
                     }
                     item(key = "tools") {
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(top = 4.dp)) {
-                            SwButton("Pantau selama…", { vm.openMonitor() }, small = true, icon = id.smartwimbox.ui.components.SwIcon.gauge)
-                            SwButton("Minta AI ubah", { editOpen = true }, small = true)
-                            if (current.previousSource != null) SwButton("Kembalikan", { vm.revertDashboard(current) }, small = true)
-                            if (!current.isDefault) SwButton("Hapus", { vm.deleteDashboard(current); selected = null }, small = true, kind = BtnKind.Danger)
+                            SwButton(tr(R.string.s_pantau_selama_bbf73), { vm.openMonitor() }, small = true, icon = id.smartwimbox.ui.components.SwIcon.gauge)
+                            SwButton(tr(R.string.s_minta_ai_ubah_d78e4), { editOpen = true }, small = true)
+                            if (current.previousSource != null) SwButton(tr(R.string.s_kembalikan_73016), { vm.revertDashboard(current) }, small = true)
+                            if (!current.isDefault) SwButton(tr(R.string.s_hapus_9d053), { vm.deleteDashboard(current); selected = null }, small = true, kind = BtnKind.Danger)
                         }
                     }
                 }
@@ -130,29 +134,29 @@ private fun EditDashboardSheet(vm: AppViewModel, d: id.smartwimbox.data.db.Dashb
     val scope = rememberCoroutineScope()
     val r = vm.active.value ?: return
     SwSheet(
-        "Ubah ${d.name}", onClose,
+        tr(R.string.s_ubah_89946, d.name), onClose,
         footer = {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 if (preview == null) {
-                    SwButton("Batal", onClose, Modifier.weight(1f))
-                    SwButton("Buat pratinjau", {
+                    SwButton(tr(R.string.s_batal_14335), onClose, Modifier.weight(1f))
+                    SwButton(tr(R.string.s_buat_pratinjau_270f2), {
                         running = true; error = null
                         scope.launch {
-                            vm.g.chat.editDashboard(r, d.source, text) { }.onSuccess { preview = it }.onFailure { e -> error = (e as? LlmError)?.userText ?: (e.message ?: "Gagal") }
+                            vm.g.chat.editDashboard(r, d.source, text) { }.onSuccess { preview = it }.onFailure { e -> error = (e as? LlmError)?.userText ?: (e.message ?: tr(R.string.s_gagal_224bc)) }
                             running = false
                         }
                     }, Modifier.weight(1.4f), kind = BtnKind.Primary, enabled = text.isNotBlank(), loading = running)
                 } else {
-                    SwButton("Buang", { preview = null }, Modifier.weight(1f))
-                    SwButton("Simpan", { vm.updateDashboard(d, preview!!); onClose() }, Modifier.weight(1.4f), kind = BtnKind.Primary)
+                    SwButton(tr(R.string.s_buang_e5b13), { preview = null }, Modifier.weight(1f))
+                    SwButton(tr(R.string.s_simpan_87dd9), { vm.updateDashboard(d, preview!!); onClose() }, Modifier.weight(1.4f), kind = BtnKind.Primary)
                 }
             }
         },
     ) {
-        SwField("Perubahan", text, { text = it }, placeholder = "mis. tambahkan ping ke 9.9.9.9, hapus log")
-        error?.let { ResultBox(Status.crit, "Tidak bisa mengubah", it) }
+        SwField(tr(R.string.s_perubahan_90837), text, { text = it }, placeholder = tr(R.string.s_mis_tambahkan_ping_ke_9_d9dfc))
+        error?.let { ResultBox(Status.crit, tr(R.string.s_tidak_bisa_mengubah_d3b0d), it) }
         preview?.let { p ->
-            Text("Pratinjau", style = SwType.title, color = Sw.c.ink, modifier = Modifier.padding(vertical = 8.dp))
+            Text(tr(R.string.s_pratinjau_b062b), style = SwType.title, color = Sw.c.ink, modifier = Modifier.padding(vertical = 8.dp))
             Box { AnswerView(vm, p, streaming = false, dashboardMode = true, readOnly = true) }
         }
     }
@@ -163,18 +167,33 @@ fun EmptyRouter(vm: AppViewModel) {
     Column(Modifier.fillMaxSize().padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Module("MULAI") {
             Column(Modifier.padding(vertical = 10.dp)) {
-                Text("Tambah router pertamamu", style = SwType.hero, color = Sw.c.ink)
+                Text(tr(R.string.s_tambah_router_pertamamu_52a74), style = SwType.hero, color = Sw.c.ink)
                 Text(
-                    "Isi IP router atau cari di LAN. App memakai protokol WinBox (port 8291). Gunakan hanya pada router milikmu atau yang kamu berwenang kelola.",
+                    tr(R.string.s_isi_ip_router_atau_cari_22500),
                     style = SwType.body, color = Sw.c.ink2, modifier = Modifier.padding(top = 6.dp),
                 )
-                SwButton("Tambah router", { vm.tab.value = Tab.Router }, Modifier.padding(top = 12.dp), kind = BtnKind.Primary)
+                SwButton(tr(R.string.s_tambah_router_c00b3), { vm.tab.value = Tab.Router }, Modifier.padding(top = 12.dp), kind = BtnKind.Primary)
             }
         }
     }
     LaunchedEffect(Unit) { }
 }
 
+
+/**
+ * ADR-023: selama kartu terlihat (STARTED), tabel berlangganan push; tiap perubahan dari router membangunkan
+ * sumber DataHub [hubName] (maks 4×/dtk) sehingga angka berubah ≤ 1 dtk setelah router berubah. Router MD5 → tidak
+ * ada push, DataHub tetap polling dengan intervalnya.
+ */
+@Composable
+internal fun LivePush(vm: AppViewModel, routerId: String, live: id.smartwimbox.data.router.RouterGateway.Live, hubName: String) {
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(routerId, live, owner) {
+        owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            vm.g.gateway.watch(routerId, live).collect { vm.g.hub.kick(routerId, hubName) }
+        }
+    }
+}
 
 /**
  * Bagian 2: selama Pantau TERLIHAT, berlangganan sumber DataHub yang dipakai dashboard ini. collectAsStateWithLifecycle
@@ -192,6 +211,7 @@ private fun HubSubscriptions(vm: AppViewModel, r: id.smartwimbox.data.db.RouterE
     if ("traffic_live" in source || "network_summary" in source) {
         val f = remember(r.id) { g.hub.source(r.id, H.IFACE) { g.tools.live.loadIface(r.id) } }
         f.collectAsStateWithLifecycle()
+        LivePush(vm, r.id, id.smartwimbox.data.router.RouterGateway.Live.Interface, H.IFACE)
     }
     if ("ping_live" in source) {
         val f = remember(r.id) { g.hub.source(r.id, H.PING) { g.pingLive.tick(r.id, false) } }

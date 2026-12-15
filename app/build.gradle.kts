@@ -11,6 +11,11 @@ plugins {
 // Library OpenUI yang diekspor ke spec (lihat ui/openui/Library.kt). PRD §26.6, §26.8.
 openui { library = "AppLibrary" }
 
+// T4 (ADR-025): model UI dianggap stabil (data class tidak berubah) → recomposition dilewati bila argumen sama.
+composeCompiler {
+    stabilityConfigurationFiles.add(rootProject.layout.projectDirectory.file("app/compose-stability.conf"))
+}
+
 android {
     namespace = "id.smartwimbox"
     compileSdk = 37

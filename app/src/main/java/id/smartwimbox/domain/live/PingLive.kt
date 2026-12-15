@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.live
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.data.db.MetricSampleEntity
 import id.smartwimbox.data.db.PingTargetDao
 import id.smartwimbox.data.db.PingTargetEntity
@@ -33,13 +36,13 @@ object PingRules {
      * balasan; > 150 ms juga crit. Label: Cepat (< 30 ms) / Stabil / Lambat / Putus / DNS gagal.
      */
     fun verdict(avgMs: Double?, lossPct: Int, dnsFailed: Boolean = false): Verdict = when {
-        dnsFailed -> Verdict(Status.crit, "DNS gagal")
-        avgMs == null || lossPct >= 100 -> Verdict(Status.crit, "Putus")
-        lossPct > WARN_MAX_LOSS -> Verdict(Status.crit, "Putus")
-        avgMs > WARN_MAX_MS -> Verdict(Status.crit, "Lambat")
-        avgMs >= OK_MAX_MS || lossPct > 0 -> Verdict(Status.warn, "Lambat")
-        avgMs < FAST_MS -> Verdict(Status.ok, "Cepat")
-        else -> Verdict(Status.ok, "Stabil")
+        dnsFailed -> Verdict(Status.crit, tr(R.string.s_dns_gagal_cea6d))
+        avgMs == null || lossPct >= 100 -> Verdict(Status.crit, tr(R.string.s_putus_9e2db))
+        lossPct > WARN_MAX_LOSS -> Verdict(Status.crit, tr(R.string.s_putus_9e2db))
+        avgMs > WARN_MAX_MS -> Verdict(Status.crit, tr(R.string.s_lambat_a2eb2))
+        avgMs >= OK_MAX_MS || lossPct > 0 -> Verdict(Status.warn, tr(R.string.s_lambat_a2eb2))
+        avgMs < FAST_MS -> Verdict(Status.ok, tr(R.string.s_cepat_f1bbd))
+        else -> Verdict(Status.ok, tr(R.string.s_stabil_9758a))
     }
 
     fun isIp(t: String) = t.all { it.isDigit() || it == '.' } || ':' in t
@@ -96,16 +99,16 @@ class PingLive(
 
     /** Tambah target. Mengembalikan pesan galat bila ditolak (validasi ketat, maks 6). */
     suspend fun add(routerId: String, raw: String): String? {
-        val t = PingParser.safeTarget(raw) ?: return "Hanya IPv4, IPv6, atau nama host (huruf, angka, titik, strip, titik dua)."
+        val t = PingParser.safeTarget(raw) ?: return tr(R.string.s_hanya_ipv4_ipv6_atau_nama_09eb6)
         val cur = targets(routerId)
-        if (t in cur) return "$t sudah ada."
-        if (cur.size >= MAX_TARGETS) return "Maksimal $MAX_TARGETS target."
+        if (t in cur) return tr(R.string.s_sudah_ada_f2a67, t)
+        if (cur.size >= MAX_TARGETS) return tr(R.string.s_maksimal_target_3f700, MAX_TARGETS)
         dao.upsert(PingTargetEntity(routerId, t, cur.size))
         return null
     }
 
     suspend fun remove(routerId: String, host: String): String? {
-        if (targets(routerId).size <= 1) return "Sisakan minimal satu target."
+        if (targets(routerId).size <= 1) return tr(R.string.s_sisakan_minimal_satu_target_54da4)
         dao.delete(routerId, host)
         synchronized(st(routerId)) { st(routerId).series.remove(host) }
         return null
@@ -168,14 +171,14 @@ class PingLive(
             list.forEach { t -> results[t] = tcpFromPhone(t, at) }
             s.mode = "hp"
             s.error = ""
-            s.note = "Ping dari router belum tersedia: akun ini tidak bisa membuka terminal router (butuh policy test). Angka di bawah adalah waktu koneksi TCP 443 dari HP, bukan dari router."
+            s.note = tr(R.string.s_ping_dari_router_belum_tersedia_c91d9)
         } else if (rf != null) {
             s.error = rf.userText
             s.mode = s.mode.ifBlank { "router" }
             s.lastCycleAt = at
             return
         } else if (results.isEmpty() && list.isNotEmpty()) {
-            s.error = "Ping dari router tidak selesai dalam ${CYCLE_TIMEOUT_MS / 1000} detik."
+            s.error = tr(R.string.s_ping_dari_router_tidak_selesai_0a559, CYCLE_TIMEOUT_MS / 1000)
             s.mode = s.mode.ifBlank { "router" }
             s.lastCycleAt = at
             return
@@ -240,22 +243,22 @@ class PingLive(
                 var v = PingRules.verdict(if (last?.avgMs == null) null else avg, if (last?.avgMs == null) 100 else loss, dns)
                 var note = ""
                 if (!dns && last?.avgMs == null && !PingRules.isIp(t) && ipReplies) {
-                    v = PingRules.Verdict(Status.warn, "Tidak membalas")
-                    note = "Server ini mungkin menolak ICMP"
+                    v = PingRules.Verdict(Status.warn, tr(R.string.s_tidak_membalas_1ab90))
+                    note = tr(R.string.s_server_ini_mungkin_menolak_icmp_65595)
                 }
                 PingTargetRow(
                     t, last?.address?.takeIf { it != t } ?: "",
                     last?.avgMs?.let { ms(it) } ?: "–", avg?.let { ms(it) } ?: "–", loss, v.label, v.status, note,
                 )
             }
-            val src = if (s.mode == "hp") "TCP 443 dari HP · ${Fmt.hm(s.lastCycleAt)}" else "/ping · router · ${Fmt.hm(s.lastCycleAt)}"
+            val src = if (s.mode == "hp") tr(R.string.s_tcp_443_dari_hp_41ad5, Fmt.hm(s.lastCycleAt)) else "/ping · router · ${Fmt.hm(s.lastCycleAt)}"
             return PingLiveInfo(
                 series = s.series.map { (t, ring) -> PingSeries(t, ring.map { it.avgMs ?: -1.0 }) },
                 rows = rows,
                 avgMs = s.series.values.mapNotNull { it.lastOrNull()?.avgMs }.takeIf { it.isNotEmpty() }?.average() ?: -1.0,
                 mode = s.mode,
                 note = s.note,
-                windowText = "10 menit",
+                windowText = tr(R.string.s_10_menit_73c84),
                 source = src,
                 error = s.error,
             )

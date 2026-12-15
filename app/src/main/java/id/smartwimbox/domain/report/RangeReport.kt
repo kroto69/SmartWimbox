@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.report
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.AppGraph
 import id.smartwimbox.domain.logs.LogAnalyzer
 import id.smartwimbox.domain.logs.LogRow
@@ -55,17 +58,17 @@ data class RangeSummary(
     }
     /** Alasan singkat untuk status (urut dari yang terburuk). */
     val reasons: List<Pair<Status, String>> get() = buildList {
-        if (cpuStatus == Status.crit || cpuStatus == Status.warn) add(cpuStatus to "CPU rata-rata ${cpuAvg!!.toInt()}% (puncak ${cpuMax?.toInt() ?: "–"}%)")
-        if (pingStatus == Status.crit || pingStatus == Status.warn) add(pingStatus to "ping rata-rata ${pingAvgMs!!.toInt()} ms")
-        if (wanStatus == Status.warn) add(Status.warn to "puncak WAN ${wanPct}% kapasitas")
+        if (cpuStatus == Status.crit || cpuStatus == Status.warn) add(cpuStatus to tr(R.string.s_cpu_rata_rata_puncak_36833, cpuAvg!!.toInt(), cpuMax?.toInt() ?: "–"))
+        if (pingStatus == Status.crit || pingStatus == Status.warn) add(pingStatus to tr(R.string.s_ping_rata_rata_ms_1a458, pingAvgMs!!.toInt()))
+        if (wanStatus == Status.warn) add(Status.warn to tr(R.string.s_puncak_wan_kapasitas_b6fcb, wanPct))
     }.sortedBy { if (it.first == Status.crit) 0 else 1 }
 
     val verdict: String get() = when (status) {
-        Status.off -> "Belum ada data"
-        Status.ok -> "Stabil"
-        Status.warn -> "Perlu dicek"
-        Status.crit -> "Ada masalah"
-        Status.normal -> "Stabil"
+        Status.off -> tr(R.string.s_belum_ada_data_64302)
+        Status.ok -> tr(R.string.s_stabil_9758a)
+        Status.warn -> tr(R.string.s_perlu_dicek_d9421)
+        Status.crit -> tr(R.string.s_ada_masalah_c668d)
+        Status.normal -> tr(R.string.s_stabil_9758a)
     }
 
     companion object {
@@ -112,7 +115,7 @@ class HistoryRepo(private val g: AppGraph) {
                 template = c.template, count = c.count, last = c.last,
                 topics = list.firstOrNull()?.topics.orEmpty(),
                 examples = list.sortedByDescending { it.time }.take(3).map { r ->
-                    r.time to (if (g.secretFilter.keepLogLine(r.message)) g.secretFilter.text(r.message) else "(baris disembunyikan: menyebut password)")
+                    r.time to (if (g.secretFilter.keepLogLine(r.message)) g.secretFilter.text(r.message) else tr(R.string.s_baris_disembunyikan_menyebut_password_39d63))
                 },
             )
         }

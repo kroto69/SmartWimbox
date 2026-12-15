@@ -1,5 +1,8 @@
 package id.smartwimbox.ui
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -98,19 +101,19 @@ private fun MainOverlays(vm: AppViewModel) {
 /** Bagian 6.6d: jadwal sw-rb-* yang ditemukan saat login. Tidak ada jadwal yang tertinggal diam-diam. */
 @Composable
 private fun PendingSafeSheet(vm: AppViewModel, c: id.smartwimbox.domain.crud.DeadMan.Check) {
-    SwSheet("Perubahan menunggu konfirmasi", { vm.pendingSafe.value = null }) {
+    SwSheet(tr(R.string.s_perubahan_menunggu_konfirmasi_55c3e), { vm.pendingSafe.value = null }) {
         c.pending.forEach { aid ->
             Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                 Text(id.smartwimbox.domain.crud.DeadMan.name(aid), style = SwType.mono, color = Sw.c.ink, modifier = Modifier.weight(1f))
-                SwButton("Buka", { vm.pendingSafe.value = null; vm.resumeSafe(aid) }, small = true, kind = id.smartwimbox.ui.components.BtnKind.Primary)
+                SwButton(tr(R.string.s_buka_a82a3), { vm.pendingSafe.value = null; vm.resumeSafe(aid) }, small = true, kind = id.smartwimbox.ui.components.BtnKind.Primary)
             }
         }
         if (c.unknown.isNotEmpty()) {
-            Text("Jadwal pembatalan dari HP/sesi lain (tidak dikenal HP ini). Biarkan berjalan bila perubahannya memang harus dibatalkan, atau hapus jadwalnya agar perubahan menetap.", style = SwType.small, color = Sw.c.ink2, modifier = Modifier.padding(vertical = 6.dp))
+            Text(tr(R.string.s_jadwal_pembatalan_dari_hp_sesi_12332), style = SwType.small, color = Sw.c.ink2, modifier = Modifier.padding(vertical = 6.dp))
             c.unknown.forEach { aid ->
                 Row(Modifier.fillMaxWidth().padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
                     Text(id.smartwimbox.domain.crud.DeadMan.name(aid), style = SwType.mono, color = Sw.c.ink, modifier = Modifier.weight(1f))
-                    SwButton("Hapus jadwal", { vm.removeUnknownSchedule(aid) }, small = true, kind = id.smartwimbox.ui.components.BtnKind.Danger)
+                    SwButton(tr(R.string.s_hapus_jadwal_de0e6), { vm.removeUnknownSchedule(aid) }, small = true, kind = id.smartwimbox.ui.components.BtnKind.Danger)
                 }
             }
         }
@@ -138,10 +141,10 @@ private fun MainContent(vm: AppViewModel) {
                 SwLogo()
                 Text("SmartWimbox", style = SwType.routerName, color = c.ink, maxLines = 1)
                 Spacer(Modifier.weight(1f))
-                if (r?.readOnly == true) Tape("Baca", status = Status.warn)
+                if (r?.readOnly == true) Tape(tr(R.string.s_baca_d293f), status = Status.warn)
                 Box(
                     Modifier.heightIn(min = 48.dp)
-                        .clickable(role = Role.Button, onClickLabel = "Pilih router") { vm.pickerOpen.value = true },
+                        .clickable(role = Role.Button, onClickLabel = tr(R.string.s_pilih_router_6a30b)) { vm.pickerOpen.value = true },
                     contentAlignment = Alignment.Center,
                 ) {
                     Row(
@@ -152,7 +155,7 @@ private fun MainContent(vm: AppViewModel) {
                     ) {
                         Led(ledStatus, blink = st?.phase == ConnPhase.Connecting)
                         Text(
-                            r?.name ?: "Tambah router", style = SwType.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
+                            r?.name ?: tr(R.string.s_tambah_router_c00b3), style = SwType.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.widthIn(max = 140.dp),
                         )
                         SwIconView(SwIcon.chevron, size = 18.dp)
@@ -211,9 +214,9 @@ private fun ToastHost(vm: AppViewModel, modifier: Modifier) {
             ) {
                 Led(if (t.ok) Status.ok else Status.crit)
                 Text(t.text, style = SwType.small, color = c.tapeInk, modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 10.dp), maxLines = 3, overflow = TextOverflow.Ellipsis)
-                t.undoActionId?.let { id -> SwButton("Batalkan", { vm.toast.value = null; vm.undo(id) }, small = true) }
-                t.undoRouter?.let { r -> SwButton("Urungkan", { vm.restoreRouter(r) }, small = true) }
-                t.undo?.let { u -> SwButton(t.undoLabel ?: "Urungkan", { vm.toast.value = null; u() }, small = true) }
+                t.undoActionId?.let { id -> SwButton(tr(R.string.s_batalkan_dbe47), { vm.toast.value = null; vm.undo(id) }, small = true) }
+                t.undoRouter?.let { r -> SwButton(tr(R.string.s_urungkan_1b8cf), { vm.restoreRouter(r) }, small = true) }
+                t.undo?.let { u -> SwButton(t.undoLabel ?: tr(R.string.s_urungkan_1b8cf), { vm.toast.value = null; u() }, small = true) }
             }
         }
 }

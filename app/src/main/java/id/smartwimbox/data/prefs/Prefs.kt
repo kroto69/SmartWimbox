@@ -62,6 +62,10 @@ data class AppPrefs(
     val hiddenChips: Set<String> = emptySet(),
     /** ADR-020 "Privasi ketat": nama pelanggan diganti alias sebelum ke LLM (bawaan mati). */
     val strictPrivacy: Boolean = false,
+    /** T4: Mode Demo, panel proses agent selalu terbuka. */
+    val demoMode: Boolean = false,
+    /** T6: bahasa jawaban AI: "" (ikuti pesan) | "id" | "en". */
+    val aiLang: String = "",
 )
 
 /** Pilihan terakhir di ConfirmSheet, jadi pilihan awal berikutnya (PRD §24.2.6). */
@@ -91,6 +95,8 @@ class Prefs(private val context: Context) {
         val safeCountdown = androidx.datastore.preferences.core.intPreferencesKey("safeCountdownSec")
         val hiddenChips = androidx.datastore.preferences.core.stringSetPreferencesKey("hiddenChips")
         val strictPrivacy = booleanPreferencesKey("strictPrivacy")
+        val demoMode = booleanPreferencesKey("demoMode")
+        val aiLang = stringPreferencesKey("aiLang")
         /** Kunci baru supaya nilai lama (bawaan true) tidak terbawa: login otomatis bawaan mati. */
         val autoLogin2 = booleanPreferencesKey("autoLogin2")
     }
@@ -119,10 +125,14 @@ class Prefs(private val context: Context) {
             safeCountdownSec = (p[K.safeCountdown] ?: 60).coerceIn(30, 300),
             hiddenChips = p[K.hiddenChips] ?: emptySet(),
             strictPrivacy = p[K.strictPrivacy] ?: false,
+            demoMode = p[K.demoMode] ?: false,
+            aiLang = p[K.aiLang] ?: "",
         )
     }
     suspend fun setAutoLogin(v: Boolean) = context.dataStore.edit { it[K.autoLogin2] = v }
     suspend fun setStrictPrivacy(v: Boolean) = context.dataStore.edit { it[K.strictPrivacy] = v }
+    suspend fun setDemoMode(v: Boolean) = context.dataStore.edit { it[K.demoMode] = v }
+    suspend fun setAiLang(v: String) = context.dataStore.edit { it[K.aiLang] = v }
     suspend fun setAppLock(v: Boolean) = context.dataStore.edit { it[K.appLock] = v }
     suspend fun setLoggedOut(v: Boolean) = context.dataStore.edit { it[K.loggedOut] = v }
     suspend fun setChatMode(v: String) = context.dataStore.edit { it[K.chatMode] = v }

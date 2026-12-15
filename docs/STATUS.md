@@ -1,14 +1,21 @@
 # Status
 
-Diperbarui: 2026-12-14 (Agent cepat & interaktif, ADR-022; sebelumnya Agent inti / REVISI BESAR). AI + OpenUI kini jalur utama untuk semua pesan, chip, dan tombol (ADR-018..021). Semua bagian D, 0–10 dan Agent inti sudah dikerjakan di kode; yang tersisa adalah uji di HP nyata, router uji, dan dengan API key (lihat kolom "Belum diuji" di ROADMAP).
+Diperbarui: 2026-12-15 (Revisi 15 Des T1–T6, ADR-023..026: RouterGateway 3 jalur + snapshot, agent lebih cepat, few-shot interaktif, Mode Demo + diagnostik, dua bahasa ID/EN; sebelumnya ADR-022 Agent cepat & interaktif). AI + OpenUI kini jalur utama untuk semua pesan, chip, dan tombol (ADR-018..021). Semua bagian D, 0–10 dan Agent inti sudah dikerjakan di kode; yang tersisa adalah uji di HP nyata, router uji, dan dengan API key (lihat kolom "Belum diuji" di ROADMAP).
 
 ## Build dan test terakhir (mesin pengembang, Linux, JDK 17, Gradle 9.8.2)
 | Perintah | Hasil |
 |---|---|
-| `./gradlew :app:testDebugUnitTest --offline` | LULUS: 183 test, 0 gagal, 6 dilewati (ADR-022: +10 di `InteractiveAgentTest`; Agent inti: +15 di `AgentTest`/`AgentPromptSizeTest`; Bagian 9: 158; sebelum Bagian 0: 101) (harness yang butuh router/API key dari environment: `RouterHarnessTest`, `EvalHarnessTest`) |
+| `./gradlew :app:testDebugUnitTest --offline` | LULUS: 196 test, 0 gagal, 6 dilewati (revisi 15 Des: +4 `GatewayTest`, +2 `InteractiveAgentTest`, +7 `I18nTest`; ADR-022: +10 di `InteractiveAgentTest`; Agent inti: +15 di `AgentTest`/`AgentPromptSizeTest`; Bagian 9: 158; sebelum Bagian 0: 101) (harness yang butuh router/API key dari environment: `RouterHarnessTest`, `EvalHarnessTest`) |
 | `./gradlew :app:assembleDebug --offline` | LULUS (app-debug.apk 17 MB) |
-| `app-release.apk` terakhir | 3,3 MB (3.444.531 B), dibuat 2026-12-14 12:47 (ADR-022; prompt 60.569 karakter, 38 komponen, 25 tool; lintVital lulus) |
+| `app-release.apk` terakhir | 4,0 MB (4.007.383 B), dibuat 2026-12-15 12:10 (T6: 1.100 teks × 2 bahasa; prompt 60.238 karakter, 38 komponen, 25 tool; lintVital lulus) |
 | Commit terakhir sebelum Bagian D | 4d004a7 "Pantau V4 layout, router ping chart, client search, on-demand secret password" |
+
+## Revisi 15 Des (2026-12-15, unit test + build; belum di HP)
+- T1: `RouterGateway` 3 jalur (baca / push WinboxSubscriber / terminal), push berhenti saat tak ada yang melihat, MD5 → polling, `SnapshotStore` (ADR-023).
+- T2–T3: snapshot di konteks agent, tool mulai saat panggilan lengkap di stream, maks 3 putaran, few-shot 7 ID + 3 EN (ADR-024).
+- T4–T5: Mode Demo, SW_PERF per tahap, prefetch snapshot saat mengetik, stabilitas Compose, Baseline Profile, diagnostik token/cache/sumber (ADR-025).
+- T6: dua bahasa ID/EN untuk UI, laporan, notifikasi, angka; prompt Inggris + glosarium; bahasa jawaban AI mengikuti pesan (ADR-026).
+- Belum diuji di HP: semua angka waktu/jank, push di router nyata, tampilan bahasa Inggris, model mengikuti bahasa.
 
 ## Yang jalan (terbukti di emulator + router RB5009 v7.25.2 nyata, lihat DECISIONS ADR-004..008)
 - Tambah/uji/simpan router tanpa beku; galat per tahap (ADR-002).

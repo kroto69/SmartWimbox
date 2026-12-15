@@ -1,5 +1,8 @@
 package id.smartwimbox.domain
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.ui.theme.Status
 import java.text.DecimalFormat
 import java.text.DecimalFormatSymbols
@@ -10,11 +13,19 @@ import java.util.Locale
 
 /** Format angka Indonesia (1.482; 1,23 Gbps), satuan selalu ditulis (PRD §15.2, §24.5). */
 object Fmt {
-    val ID: Locale = Locale.forLanguageTag("id-ID")
-    private val sym = DecimalFormatSymbols(ID)
-    private val int = DecimalFormat("#,##0", sym)
-    private val one = DecimalFormat("#,##0.0", sym)
-    private val two = DecimalFormat("#,##0.00", sym)
+    /** T6: locale angka/tanggal mengikuti bahasa app (id-ID: 1.482 dan 1,5; en-US: 1,482 dan 1.5). */
+    val ID: Locale get() = id.smartwimbox.i18n.L10n.locale
+    private class Formats(l: Locale) {
+        val sym = DecimalFormatSymbols(l)
+        val int = DecimalFormat("#,##0", sym)
+        val one = DecimalFormat("#,##0.0", sym)
+        val two = DecimalFormat("#,##0.00", sym)
+    }
+    @Volatile private var cached: Pair<Locale, Formats>? = null
+    private val f: Formats get() = cached?.takeIf { it.first == ID }?.second ?: Formats(ID).also { cached = ID to it }
+    private val int get() = f.int
+    private val one get() = f.one
+    private val two get() = f.two
 
     fun int(v: Long): String = int.format(v)
     fun int(v: Int): String = int.format(v.toLong())
@@ -42,15 +53,16 @@ object Fmt {
     fun uptime(sec: Long): String {
         val d = sec / 86400; val h = (sec % 86400) / 3600; val m = (sec % 3600) / 60
         return when {
-            d > 0 -> "${d}h ${h}j"
-            h > 0 -> "${h}j ${m}m"
+            // T6: satuan ringkas mengikuti bahasa (ID: h=hari, j=jam, dtk; EN: d, h, s).
+            d > 0 -> if (id.smartwimbox.i18n.L10n.isIndonesian) "${d}h ${h}j" else "${d}d ${h}h"
+            h > 0 -> if (id.smartwimbox.i18n.L10n.isIndonesian) "${h}j ${m}m" else "${h}h ${m}m"
             m > 0 -> "${m}m"
-            else -> "$sec dtk"
+            else -> if (id.smartwimbox.i18n.L10n.isIndonesian) "$sec dtk" else "$sec s"
         }
     }
 
-    private val hm = DateTimeFormatter.ofPattern("HH:mm", ID)
-    private val dHm = DateTimeFormatter.ofPattern("d MMM HH:mm", ID)
+    private val hm = DateTimeFormatter.ofPattern("HH:mm", Locale.ROOT)
+    private val dHm get() = DateTimeFormatter.ofPattern("d MMM HH:mm", ID)
     fun hm(ms: Long): String = hm.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
     fun dayHm(ms: Long): String = dHm.format(Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()))
     fun iso(ms: Long): String = Instant.ofEpochMilli(ms).atZone(ZoneId.systemDefault()).toOffsetDateTime().toString()
@@ -59,17 +71,18 @@ object Fmt {
     fun ago(ms: Long, now: Long = System.currentTimeMillis()): String {
         val s = ((now - ms) / 1000).coerceAtLeast(0)
         return when {
-            s < 60 -> "$s dtk lalu"
-            s < 3600 -> "${s / 60} mnt lalu"
-            s < 86400 -> "${s / 3600} jam lalu"
-            else -> "${s / 86400} hari lalu"
+            s < 60 -> tr(R.string.s_dtk_lalu_06ee4, s)
+            s < 3600 -> tr(R.string.s_mnt_lalu_d9b58, s / 60)
+            s < 86400 -> tr(R.string.s_jam_lalu_64ccc, s / 3600)
+            else -> tr(R.string.s_hari_lalu_706aa, s / 86400)
         }
     }
 
     /** Durasi menit ringkas: "1 jam", "30 menit", "1 jam 30 menit". */
     fun minutes(min: Int): String {
         val h = min / 60; val m = min % 60
-        return listOfNotNull(if (h > 0) "$h jam" else null, if (m > 0) "$m menit" else null).joinToString(" ").ifBlank { "0 menit" }
+        val idn = id.smartwimbox.i18n.L10n.isIndonesian
+        return listOfNotNull(if (h > 0) (if (idn) "$h jam" else "$h h") else null, if (m > 0) (if (idn) "$m menit" else "$m min") else null).joinToString(" ").ifBlank { tr(R.string.s_0_menit_34d71) }
     }
 
     /** Ambang PRD §15.2: ≥ 90 crit, 70–89 warn, lainnya normal. */
@@ -109,7 +122,7 @@ object Units {
     fun parseDurationMin(s: String): Int? {
         val t = s.trim().lowercase()
         if (t.isEmpty()) return null
-        when (t) { "sejam" -> return 60; "setengah jam" -> return 30; "sehari" -> return 1440 }
+        when (t) { "sejam" -> return 60; tr(R.string.s_setengah_jam_ec2c4) -> return 30; "sehari" -> return 1440 }
         val m = dur.matchEntire(t) ?: return null
         val n = m.groupValues[1].replace(',', '.').toDoubleOrNull() ?: return null
         val mul = when (m.groupValues[2]) {

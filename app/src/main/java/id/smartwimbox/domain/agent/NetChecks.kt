@@ -203,6 +203,7 @@ object ToolBudget {
     const val PING_MS = 5_000L
     const val DIAGNOSE_MS = 6_000L
     const val NET_MS = 5_000L
+    const val DNS_MS = 4_000L
 
     /** Tool yang dibiarkan berjalan di latar saat lewat batas (hasil menyusul ke kartu live). */
     val DETACHED = setOf("get_ping_results", "check_dns", "check_reachability", "check_block")
@@ -210,7 +211,8 @@ object ToolBudget {
     fun timeoutFor(name: String): Long = when (name) {
         "get_ping_results" -> PING_MS
         "diagnose_client" -> DIAGNOSE_MS
-        "check_dns", "check_reachability", "check_block" -> NET_MS
+        "check_dns" -> DNS_MS
+        "check_reachability", "check_block" -> NET_MS
         "declare_plan" -> 1_000L
         else -> READ_MS
     }

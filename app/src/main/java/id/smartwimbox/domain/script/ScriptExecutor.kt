@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.script
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.AppGraph
 import id.smartwimbox.data.db.ActionEntity
 import id.smartwimbox.data.db.SafeActionEntity
@@ -27,7 +30,7 @@ class ScriptExecutor(private val g: AppGraph) {
     /** Hak akses dari grup user router (dibaca sekali per router per proses). */
     suspend fun capabilities(routerId: String, fresh: Boolean = false): CapabilitySet {
         if (!fresh) caps[routerId]?.let { return it }
-        val user = g.creds(routerId)?.username ?: error("Kredensial tidak ada.")
+        val user = g.creds(routerId)?.username ?: error(tr(R.string.s_kredensial_tidak_ada_e5d9b))
         val qUser = RouterScripts.q(user)
         val group = ScriptAnalyzer.lastValue(g.repo.terminal(routerId, ":put [/user get [find name=$qUser] group]", 15_000))
         val policy = ScriptAnalyzer.lastValue(g.repo.terminal(routerId, ":put [/user group get [find name=${RouterScripts.q(group)}] policy]", 15_000))
@@ -74,14 +77,14 @@ class ScriptExecutor(private val g: AppGraph) {
         routerId: String, scriptId: String, title: String, purpose: String, script: String, seconds: Int,
         onLine: suspend (Int, Boolean, String) -> Unit,
     ): Outcome {
-        val r = g.db.routers().get(routerId) ?: return Outcome.Failed("Router tidak ditemukan.")
-        if (r.readOnly) return Outcome.Failed("${r.name} dalam mode baca saja.")
+        val r = g.db.routers().get(routerId) ?: return Outcome.Failed(tr(R.string.s_router_tidak_ditemukan_d7b1e))
+        if (r.readOnly) return Outcome.Failed(tr(R.string.s_dalam_mode_baca_saja_f3de5, r.name))
         val label = RouterLabel.of(r)
-        val cap = runCatching { capabilities(routerId) }.getOrElse { return Outcome.Failed("Hak akses akun router tidak terbaca: ${it.message}") }
+        val cap = runCatching { capabilities(routerId) }.getOrElse { return Outcome.Failed(tr(R.string.s_hak_akses_akun_router_tidak_62d94, it.message)) }
         cap.blockReason()?.let { return Outcome.Failed(it) }
         val facts = facts(routerId)
         val a = ScriptAnalyzer.analyze(script, scriptId, facts)
-        if (!a.canRun) return Outcome.Failed(a.errors.firstOrNull() ?: "Script tidak lolos pemeriksaan.")
+        if (!a.canRun) return Outcome.Failed(a.errors.firstOrNull() ?: tr(R.string.s_script_tidak_lolos_pemeriksaan_5b9e4))
         val cmds = a.lines.map { it.cmd }
         val writes = cmds.any { it.verb !in setOf("print", "export", "find", "get", "monitor") }
         suspend fun term(cmd: String, t: Long = 20_000) = g.repo.terminal(routerId, cmd, t)
@@ -96,9 +99,9 @@ class ScriptExecutor(private val g: AppGraph) {
                 ScriptAnalyzer.lastValue(term(":put [:len [/file find where name~${RouterScripts.q(name)}]]")).toIntOrNull() ?: 0
             }.getOrDefault(0) > 0
             if (ok) backup = name
-            else if (label != RouterLabel.Test) return Outcome.Failed("Backup $name gagal dibuat; script tidak dijalankan (wajib untuk router ${label.text}).")
+            else if (label != RouterLabel.Test) return Outcome.Failed(tr(R.string.s_backup_gagal_dibuat_script_tidak_fec16, name, label.text))
         }
-        if (label == RouterLabel.Production && a.risk == Risk.Tinggi && backup == null) return Outcome.Failed("Router Produksi: risiko TINGGI butuh backup berhasil.")
+        if (label == RouterLabel.Production && a.risk == Risk.Tinggi && backup == null) return Outcome.Failed(tr(R.string.s_router_produksi_risiko_tinggi_butuh_9d878))
 
         // 2) Snapshot nilai lama untuk set/enable/disable/remove.
         val snaps = HashMap<Int, ScriptAnalyzer.Snap>()
@@ -106,22 +109,22 @@ class ScriptExecutor(private val g: AppGraph) {
             val props = ScriptAnalyzer.snapshotProps(c)
             if (props.isEmpty() || c.target == null) continue
             val count = if (c.target.startsWith("[")) runCatching { ScriptAnalyzer.lastValue(term(":put [:len ${c.target}]")).toIntOrNull() }.getOrNull() else 1
-            if (count == 0) return Outcome.Failed("Baris ${c.line}: target ${c.target} tidak menemukan entri. Tidak ada yang dijalankan.")
+            if (count == 0) return Outcome.Failed(tr(R.string.s_baris_target_tidak_menemukan_entri_dcb8a, c.line, c.target))
             val old = props.associateWith { p -> if (count == 1) runCatching { ScriptAnalyzer.lastValue(term(ScriptAnalyzer.snapshotCommand(c, p)!!)) }.getOrNull() else null }
             snaps[c.line] = ScriptAnalyzer.Snap(c.line, old, count == 1)
         }
         val plan = ScriptAnalyzer.rollback(cmds, scriptId, snaps)
-        if (plan.needsBackup && backup == null && label != RouterLabel.Test) return Outcome.Failed("Sebagian baris tidak bisa dibatalkan otomatis dan backup tidak ada: " + plan.notes.joinToString(" "))
+        if (plan.needsBackup && backup == null && label != RouterLabel.Test) return Outcome.Failed(tr(R.string.s_sebagian_baris_tidak_bisa_dibatalkan_9914e) + plan.notes.joinToString(" "))
 
         // 3) Dead-man (bila ada perubahan dan rencana pembatalan).
         val now = System.currentTimeMillis()
         var deadline = now
         val useNet = writes && plan.commands.isNotEmpty()
         if (useNet) {
-            val clock = runCatching { DeadMan.parseClock(term("/system clock print", 15_000)) }.getOrNull() ?: return Outcome.Failed("Jam router tidak terbaca; jaring pengaman tidak bisa dipasang. Tidak ada yang dijalankan.")
+            val clock = runCatching { DeadMan.parseClock(term("/system clock print", 15_000)) }.getOrNull() ?: return Outcome.Failed(tr(R.string.s_jam_router_tidak_terbaca_jaring_f92ad))
             runCatching { term(DeadMan.install(scriptId, clock, seconds, plan.commands), 15_000) }
             val n = runCatching { DeadMan.parseCount(term(DeadMan.count(scriptId), 10_000)) }.getOrNull()
-            if (n != 1) return Outcome.Failed("Jadwal pembatalan tidak terpasang. Tidak ada yang dijalankan.")
+            if (n != 1) return Outcome.Failed(tr(R.string.s_jadwal_pembatalan_tidak_terpasang_tidak_e7392))
             deadline = System.currentTimeMillis() + seconds * 1000L
         }
         val hardRemoves = cmds.filter { it.verb == "remove" }.map { ScriptAnalyzer.hardRemove(it) }
@@ -144,7 +147,7 @@ class ScriptExecutor(private val g: AppGraph) {
                     results += "${c.line}: GAGAL $err"
                     onLine(i, false, err)
                     withContext(NonCancellable) { finish(audit, "err", results, executed, useNet) }
-                    return Outcome.Failed("Baris ${c.line} gagal: $err. Berhenti; $executed baris sebelumnya sudah jalan.", executed, if (useNet) scriptId else null)
+                    return Outcome.Failed(tr(R.string.s_baris_gagal_berhenti_baris_sebelumnya_5b09e, c.line, err, executed), executed, if (useNet) scriptId else null)
                 }
                 executed++
                 results += "${c.line}: ok"
@@ -157,16 +160,16 @@ class ScriptExecutor(private val g: AppGraph) {
         g.repo.invalidate(routerId)
         // 6) Cek kesehatan: sesi data masih hidup + CPU.
         val health = runCatching { g.repo.systemInfo(routerId) }.fold(
-            { "Sesi app hidup · CPU ${it.cpuLoad ?: "?"} %" },
-            { "PERINGATAN: sesi app putus setelah script. Jangan tekan OK; router membatalkan otomatis saat waktu habis." },
+            { tr(R.string.s_sesi_app_hidup_cpu_711ee, it.cpuLoad ?: "?") },
+            { tr(R.string.s_peringatan_sesi_app_putus_setelah_7b92d) },
         )
         finish(audit, "ok", results + health, executed, useNet)
-        g.db.scripts().get(scriptId)?.let { g.db.scripts().upsert(it.copy(status = "applied", lastRunAt = System.currentTimeMillis(), lastResult = "$executed baris ok")) }
-        return if (useNet) Outcome.Armed(scriptId, deadline, health, backup) else Outcome.Done(scriptId, "Selesai tanpa perubahan yang perlu dibatalkan. $health")
+        g.db.scripts().get(scriptId)?.let { g.db.scripts().upsert(it.copy(status = "applied", lastRunAt = System.currentTimeMillis(), lastResult = tr(R.string.s_baris_ok_2bec2, executed))) }
+        return if (useNet) Outcome.Armed(scriptId, deadline, health, backup) else Outcome.Done(scriptId, tr(R.string.s_selesai_tanpa_perubahan_yang_perlu_94aa7, health))
     }
 
     private suspend fun finish(audit: ActionEntity, status: String, results: List<String>, executed: Int, armed: Boolean) {
-        g.db.actions().insert(audit.copy(status = status, executedAt = System.currentTimeMillis(), resultMessage = "$executed baris jalan · " + results.takeLast(3).joinToString(" · "),
+        g.db.actions().insert(audit.copy(status = status, executedAt = System.currentTimeMillis(), resultMessage = tr(R.string.s_baris_jalan_7d83d, executed) + results.takeLast(3).joinToString(" · "),
             expiresAt = if (armed && status == "ok") g.db.safeActions().get(audit.id)?.deadlineAt else null))
         if (status != "ok") g.db.scripts().get(audit.id)?.let { g.db.scripts().upsert(it.copy(status = "failed", lastRunAt = System.currentTimeMillis(), lastResult = results.lastOrNull().orEmpty())) }
     }

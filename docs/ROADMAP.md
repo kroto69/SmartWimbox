@@ -21,6 +21,18 @@ HP/router nyata belum diuji · `[ ]` belum.
 | 9 Laporan & ekspor | [~] | PDF A4 tema terang (hal. 1 vonis+metrik+grafik+kejadian; hal. 2 tabel + **pola log** + **perubahan yang dilakukan** dari audit Bagian 6/10, tanpa perintah); CSV UTF-8 BOM (juga voucher); nama `SmartWimbox_<router>_<jenis>_<yyyyMMdd-HHmm>`; SAF + FileProvider/ACTION_SEND; ReportSanitizer; ekspor voucher dengan konfirmasi; `ReportTest` (8) | Unduh & bagikan dari HP nyata; isi PDF dibandingkan dengan data tersimpan di HP |
 | 10 Mode Script | [~] | `ScriptAnalyzer` (parser \\/blok/komentar/;, klasifikasi, DITOLAK, anti-terkunci, sanitasi, validasi data router, rencana pembatalan dari snapshot) — `ScriptAnalyzerTest` (8, kriteria 3, 4, 8, 9b); `ScriptExecutor` (CapabilitySet saat login, backup `sw-pre-<id>`, snapshot, dead-man 90 dtk, per baris berhenti di galat, remove = disable lalu hapus saat OK, cek kesehatan); ScriptPreviewSheet, komponen `ScriptProposal`, Pustaka script + ekspor .rsc; rules.md; ADR-016 | Kriteria 1, 2, 5, 6, 7 butuh router uji + API key (belum ada); jalur eksekusi terminal belum dibuktikan di v6/v7; snapshot `:put [get]` belum dicek untuk menu yang nilainya berupa list |
 
+## Revisi 15 Des: fondasi, agent, interaktif, kecepatan, dua bahasa (ADR-023..026, 2026-12-15)
+
+| Tahap | Status | Bukti | Belum diuji (butuh HP/router/API key) |
+|---|---|---|---|
+| T1 Fondasi | [~] | `RouterGateway` 3 jalur (baca / push WinboxSubscriber + fallback MD5→polling, backoff / terminal `/ping count=3`, `:resolve`), push berhenti 5 dtk tanpa penonton, `SnapshotStore` (memori + Room); pingStart tidak dipakai; `GatewayTest` (4); ADR-023; LIB-REQUESTS #25–26 | Push di router v7 nyata; MD5 v6 → polling; Safe Mode Ctrl+X (belum diuji; jaring pengaman utama tetap scheduler `sw-rb-*`, lihat ADR-023) |
+| T2 Agent | [~] | Snapshot di konteks; tool mulai saat panggilannya lengkap di stream (`Acc.ready`); maks 3 putaran; dedup; DNS 4 dtk; VerdictHero paling awal; `InteractiveAgentTest` (+2) | Model nyata memanggil tool paralel dan menulis vonis lebih dulu |
+| T3 Interaktif | [~] | Few-shot 10 contoh (7 ID + 3 EN): kondisi router, aplikasi error, client lemot, lanjutan "dia", cek nama sebagian, buat pppoe, menolak, link down, boros, latensi; contoh bergaya laporan dihapus; test kelengkapan | Model benar-benar memakai komponen live/aksi |
+| T4 Panel, kecepatan, lag | [~] | Mode Demo; SW_PERF `agent_panel/intent/first_card/done`; prefetch snapshot saat mengetik; `compose-stability.conf`; Baseline Profile; R8 full; ADR-025 | Semua angka anggaran waktu dan jank (PERF.md) |
+| T5 Diagnostik | [~] | Per pesan: waktu Maksud/kartu pertama, putaran & tool, sumber data per langkah (snapshot/push/router/terminal/cache), token + cache hit; per router: mode push (`gateway.modes`), log permintaan AI (ADR-021) | Angka token/cache dari penyedia nyata |
+| T6 Dua bahasa | [~] | 1.100 teks EN/ID (`values`, `values-in`), `tr()` di UI/laporan/notifikasi; Ikuti sistem/ID/EN di Router dan tombol ID/EN di Login, tanpa restart; bahasa per-app Android 13+; angka/tanggal sesuai locale; prompt Inggris + glosarium; `Answer language:` di konteks dinamis + pengaturan "Bahasa jawaban AI"; belajar lokal menyimpan bahasa (Room v7); EVAL 5 pertanyaan EN; `I18nTest` (7); ADR-026 | Tampilan EN di HP (teks lebih panjang), ganti bahasa di Android 8–12 vs 13+, model mengikuti `Answer language:` |
+| Selesai keseluruhan | [~] | 196 test lulus, release + lint lulus, EVAL 22 pertanyaan | EVAL dengan model nyata, rekaman demo 60 dtk |
+
 ## Agent cepat & interaktif (ADR-022, 2026-12-14)
 
 | Langkah | Status | Bukti | Belum diuji (butuh HP/router/API key) |

@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.chat
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.data.db.ActionEventEntity
 import java.util.Calendar
 import java.util.TimeZone
@@ -20,19 +23,19 @@ object Recommender {
 
     /** Teks chip per intent. Teks ini dijawab jalur cepat (tanpa LLM) — dicek di test. */
     val CHIP = linkedMapOf(
-        "kondisi_router" to "Gimana kondisi router?",
-        "client_terboros" to "Siapa paling boros?",
-        "latensi_target" to "Cek latensi ke target saya",
-        "cek_log" to "Ada yang aneh di log?",
-        "cari_client" to "Cek client",
-        "trafik_interface" to "Interface tersibuk?",
-        "trafik_30_menit" to "Trafik 30 menit terakhir",
-        "putus_sambung" to "Siapa yang putus-sambung?",
-        "log_terbaru" to "Log terbaru",
-        "status_pantauan" to "Pantauan berjalan",
-        "laporan" to "Laporan terakhir",
-        "netwatch" to "Cek netwatch",
-        "pantau_selama" to "Pantau trafik 1 jam",
+        "kondisi_router" to tr(R.string.s_gimana_kondisi_router_09a50),
+        "client_terboros" to tr(R.string.s_siapa_paling_boros_bdab0),
+        "latensi_target" to tr(R.string.s_cek_latensi_ke_target_saya_ba68b),
+        "cek_log" to tr(R.string.s_ada_yang_aneh_di_log_0d859),
+        "cari_client" to tr(R.string.s_cek_client_b5148),
+        "trafik_interface" to tr(R.string.s_interface_tersibuk_8c2ce),
+        "trafik_30_menit" to tr(R.string.s_trafik_30_menit_terakhir_8b52a),
+        "putus_sambung" to tr(R.string.s_siapa_yang_putus_sambung_a1ea1),
+        "log_terbaru" to tr(R.string.s_log_terbaru_01370),
+        "status_pantauan" to tr(R.string.s_pantauan_berjalan_9358d),
+        "laporan" to tr(R.string.s_laporan_terakhir_3a2b8),
+        "netwatch" to tr(R.string.s_cek_netwatch_020e5),
+        "pantau_selama" to tr(R.string.s_pantau_trafik_1_jam_a6323),
     )
     /** Bawaan tanpa riwayat (urutan = prioritas). */
     val DEFAULTS = listOf("kondisi_router", "client_terboros", "latensi_target", "cek_log", "cari_client")

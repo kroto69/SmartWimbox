@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.screens
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -90,18 +93,18 @@ fun RouterScreen(vm: AppViewModel) {
             RouterInfoCard(vm, r, conn[r.id]?.phase)
             // Interface: Query baca sekali (cache-first lewat tool cache), tanpa interval polling.
             id.smartwimbox.ui.AnswerView(vm, LocalScreens.routerInterfaces(), streaming = false, readOnly = true, keepKey = "router-if:${r.id}")
-            Module("Kontrol cepat", icon = SwIcon.settings) {
+            Module(tr(R.string.s_kontrol_cepat_f6bd3), icon = SwIcon.settings) {
                 Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SwButton("Ping", { vm.tab.value = Tab.Tanya; vm.ask("cek latensi") }, Modifier.weight(1f), kind = BtnKind.Primary, icon = SwIcon.latency, fill = true)
+                    SwButton(tr(R.string.s_ping_6b68e), { vm.tab.value = Tab.Tanya; vm.ask(tr(R.string.s_cek_latensi_683af)) }, Modifier.weight(1f), kind = BtnKind.Primary, icon = SwIcon.latency, fill = true)
                     SwButton("Uji", { form = r; formOpen = true }, Modifier.weight(1f), icon = SwIcon.refresh, fill = true)
-                    SwButton("Ganti", { vm.pickerOpen.value = true }, Modifier.weight(1f), icon = SwIcon.router, fill = true)
+                    SwButton(tr(R.string.s_ganti_0dfd0), { vm.pickerOpen.value = true }, Modifier.weight(1f), icon = SwIcon.router, fill = true)
                 }
             }
         }
-        Module("Router", source = "${routers.size} tersimpan", contentPadding = false, footer = {
-            SwButton("Tambah router", { form = null; formOpen = true }, kind = BtnKind.Primary, icon = SwIcon.plus)
+        Module(tr(R.string.s_router_6dcf1), source = "${routers.size} tersimpan", contentPadding = false, footer = {
+            SwButton(tr(R.string.s_tambah_router_c00b3), { form = null; formOpen = true }, kind = BtnKind.Primary, icon = SwIcon.plus)
         }) {
-            if (routers.isEmpty()) Text("Belum ada router.", style = SwType.body, color = c.ink2, modifier = Modifier.padding(12.dp))
+            if (routers.isEmpty()) Text(tr(R.string.s_belum_ada_router_acb9f), style = SwType.body, color = c.ink2, modifier = Modifier.padding(12.dp))
             routers.forEach { r ->
                 RouterRow(r, r.id == active?.id, conn[r.id]?.phase, onClick = { vm.setActive(r.id) }, onMenu = { menuFor = r })
                 HRule()
@@ -109,38 +112,38 @@ fun RouterScreen(vm: AppViewModel) {
         }
 
         active?.let { r ->
-            Module("Router aktif", heading = r.name) {
+            Module(tr(R.string.s_router_aktif_4e3ab), heading = r.name) {
                 SwToggle(
-                    "Mode hanya baca", r.readOnly, { vm.setReadOnly(r, it) },
-                    detail = "Semua tombol tulis disembunyikan dan aksi ditolak. Disarankan untuk router produksi saat awal pakai.",
+                    tr(R.string.s_mode_hanya_baca_05de4), r.readOnly, { vm.setReadOnly(r, it) },
+                    detail = tr(R.string.s_semua_tombol_tulis_disembunyikan_dan_5ed67),
                 )
             }
         }
 
         RouterPerfPanel(vm)
 
-        Module("Model AI", source = if (model.configured) "siap" else "belum diatur", footer = {
-            SwButton(if (model.configured) "Ubah model" else "Atur model", { modelOpen = true }, kind = if (model.configured) BtnKind.Default else BtnKind.Primary)
+        Module(tr(R.string.s_model_ai_01d7e), source = if (model.configured) "siap" else tr(R.string.s_belum_diatur_0b111), footer = {
+            SwButton(if (model.configured) tr(R.string.s_ubah_model_fe54a) else tr(R.string.s_atur_model_33ba7), { modelOpen = true }, kind = if (model.configured) BtnKind.Default else BtnKind.Primary)
         }) {
             Column(Modifier.padding(vertical = 8.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Led(if (model.configured) (if (model.formatOk == false) Status.warn else Status.ok) else Status.off)
                     Text(
-                        if (model.configured) "Siap" + (model.ttftMs?.let { " · respons pertama ${"%.1f".format(it / 1000.0)} dtk" } ?: "") else "Pertanyaan umum tetap dijawab tanpa model.",
+                        if (model.configured) tr(R.string.s_siap_791fd) + (model.ttftMs?.let { tr(R.string.s_respons_pertama_dtk_d6ac2, "%.1f".format(it / 1000.0)) } ?: "") else tr(R.string.s_pertanyaan_umum_tetap_dijawab_tanpa_73a84),
                         style = SwType.body, color = c.ink,
                     )
                 }
                 if (model.configured) {
-                    KvRow("Penyedia", Providers.byId(model.provider)?.label ?: model.provider)
+                    KvRow(tr(R.string.s_penyedia_fb8f2), Providers.byId(model.provider)?.label ?: model.provider)
                     KvRow("Endpoint", model.endpoint.substringAfter("://"))
-                    KvRow("Model", model.model)
+                    KvRow(tr(R.string.s_model_68c2c), model.model)
                     val masked by produceState("…", model) { value = withContext(Dispatchers.IO) { maskedKey(vm) } }
-                    KvRow("API key", masked)
-                    if (model.toolModel.isNotBlank()) KvRow("Model putaran alat", model.toolModel)
-                    KvRow("Agent (tool calling)", when (model.toolsOk) { true -> "didukung"; false -> "tidak didukung · mode lama"; null -> "belum diuji" })
-                    if (model.formatOk == false) Text("Format jawaban kurang andal dengan model ini.", style = SwType.small, color = c.warn)
-                    if (model.toolsOk == false) Text("Model ini tidak mendukung tool calling: jawaban memakai mode lama. Pilih model lain untuk diagnosis yang lebih pintar.", style = SwType.small, color = c.warn)
-                    SwButton("Log permintaan AI", { llmLogOpen = true }, Modifier.padding(top = 8.dp), small = true, icon = SwIcon.log)
+                    KvRow(tr(R.string.s_api_key_cf678), masked)
+                    if (model.toolModel.isNotBlank()) KvRow(tr(R.string.s_model_putaran_alat_f94fd), model.toolModel)
+                    KvRow(tr(R.string.s_agent_tool_calling_13bb3), when (model.toolsOk) { true -> "didukung"; false -> tr(R.string.s_tidak_didukung_mode_lama_3ccae); null -> tr(R.string.s_belum_diuji_b64fa) })
+                    if (model.formatOk == false) Text(tr(R.string.s_format_jawaban_kurang_andal_dengan_e7dbc), style = SwType.small, color = c.warn)
+                    if (model.toolsOk == false) Text(tr(R.string.s_model_ini_tidak_mendukung_tool_bdb27), style = SwType.small, color = c.warn)
+                    SwButton(tr(R.string.s_log_permintaan_ai_53606), { llmLogOpen = true }, Modifier.padding(top = 8.dp), small = true, icon = SwIcon.log)
                 }
             }
         }
@@ -148,58 +151,73 @@ fun RouterScreen(vm: AppViewModel) {
         active?.let { KelolaSection(vm, it) }
         active?.let { ScriptLibrary(vm, it) }
 
-        Module("Masuk & keamanan", icon = SwIcon.key) {
+        Module(tr(R.string.s_masuk_keamanan_4f7bb), icon = SwIcon.key) {
             SwToggle(
-                "Masuk otomatis ke router terakhir", prefs.autoLogin, { vm.setAutoLogin(it) },
-                detail = "Mati (bawaan): setiap app dibuka, layar Login tampil dengan router terakhir paling atas, satu ketukan untuk masuk. Nyala: langsung ke Pantau dari cache.",
+                tr(R.string.s_masuk_otomatis_ke_router_terakhir_c9d8e), prefs.autoLogin, { vm.setAutoLogin(it) },
+                detail = tr(R.string.s_mati_bawaan_setiap_app_dibuka_b924d),
             )
             SwToggle(
-                "Kunci app", prefs.appLock, { vm.setAppLock(it) },
-                detail = "Biometrik/PIN perangkat sebelum layar Login. Tanpa server atau akun.",
+                tr(R.string.s_kunci_app_78ace), prefs.appLock, { vm.setAppLock(it) },
+                detail = tr(R.string.s_biometrik_pin_perangkat_sebelum_layar_9b317),
             )
             active?.let { r ->
-                SwButton("Keluar dari router", { vm.logout() }, Modifier.fillMaxWidth().padding(vertical = 8.dp), kind = BtnKind.Danger, fill = true)
-                Text("Menutup sesi ${r.name}, menghentikan pembacaan, dan kembali ke layar Login.", style = SwType.small, color = c.ink3, modifier = Modifier.padding(bottom = 8.dp))
+                SwButton(tr(R.string.s_keluar_dari_router_457ec), { vm.logout() }, Modifier.fillMaxWidth().padding(vertical = 8.dp), kind = BtnKind.Danger, fill = true)
+                Text(tr(R.string.s_menutup_sesi_menghentikan_pembacaan_dan_8cd78, r.name), style = SwType.small, color = c.ink3, modifier = Modifier.padding(bottom = 8.dp))
             }
         }
 
-        Module("Percakapan & AI", icon = SwIcon.tanya) {
-            SectionLabel("Riwayat chat")
+        Module(tr(R.string.s_percakapan_ai_1dc00), icon = SwIcon.tanya) {
+            SectionLabel(tr(R.string.s_riwayat_chat_6d069))
             FlowChips {
-                listOf("save" to "Simpan + ringkas", "session" to "Hapus saat app ditutup", "off" to "Jangan simpan").forEach { (k, l) ->
+                listOf("save" to tr(R.string.s_simpan_ringkas_bc0d5), "session" to tr(R.string.s_hapus_saat_app_ditutup_2b276), "off" to tr(R.string.s_jangan_simpan_6d517)).forEach { (k, l) ->
                     SelectChip(l, prefs.chatMode == k) { if (prefs.chatMode != k) vm.setChatMode(k) }
                 }
             }
             Text(
                 when (prefs.chatMode) {
-                    "session" -> "Percakapan hanya di memori HP dan hilang saat app ditutup. Percakapan lama yang tersimpan tetap ada sampai dihapus."
-                    "off" -> "Percakapan tidak disimpan dan Riwayat disembunyikan. Pesan hanya ada selama layar ini terbuka."
-                    else -> "Percakapan disimpan di HP. Percakapan panjang diringkas otomatis supaya AI tetap ingat dengan biaya kecil."
+                    "session" -> tr(R.string.s_percakapan_hanya_di_memori_hp_74fb5)
+                    "off" -> tr(R.string.s_percakapan_tidak_disimpan_dan_riwayat_f22a5)
+                    else -> tr(R.string.s_percakapan_disimpan_di_hp_percakapan_a3619)
                 },
                 style = SwType.small, color = c.ink3, modifier = Modifier.padding(vertical = 6.dp),
             )
             SwToggle(
-                "Privasi ketat", prefs.strictPrivacy, { vm.setStrictPrivacy(it) },
-                detail = "Nyala: nama pelanggan diganti alias (pelanggan-1, …) sebelum dikirim ke AI dan dikembalikan di layar. Selalu: sandi, API key, daftar pelanggan lengkap, log mentah, dan IP pelanggan (kecuali client yang ditanyakan) tidak pernah dikirim.",
+                tr(R.string.s_privasi_ketat_38cf7), prefs.strictPrivacy, { vm.setStrictPrivacy(it) },
+                detail = tr(R.string.s_nyala_nama_pelanggan_diganti_alias_6d636),
             )
-            SwButton("Contoh & pelajaran AI", { memoryOpen = true }, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-            Text("Dari tombol 👍/👎 di jawaban. Disimpan di HP saja, tanpa angka dan nama pelanggan.", style = SwType.small, color = c.ink3)
-            SwButton("Hapus kebiasaan untuk saran", { vm.clearHabits() }, Modifier.fillMaxWidth().padding(vertical = 8.dp))
-            Text("Saran chip dihitung dari kebiasaanmu di HP ini saja (jenis pertanyaan dan jam, tanpa data router).", style = SwType.small, color = c.ink3, modifier = Modifier.padding(bottom = 8.dp))
+            SwToggle(
+                tr(R.string.s_mode_demo_4d3f6), prefs.demoMode, { vm.setDemoMode(it) },
+                detail = tr(R.string.s_panel_proses_agent_maksud_rencana_af4be),
+            )
+            SwButton(tr(R.string.s_contoh_pelajaran_ai_d1f64), { memoryOpen = true }, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+            Text(tr(R.string.s_dari_tombol_di_jawaban_disimpan_a69a0), style = SwType.small, color = c.ink3)
+            SwButton(tr(R.string.s_hapus_kebiasaan_untuk_saran_f464f), { vm.clearHabits() }, Modifier.fillMaxWidth().padding(vertical = 8.dp))
+            Text(tr(R.string.s_saran_chip_dihitung_dari_kebiasaanmu_38580), style = SwType.small, color = c.ink3, modifier = Modifier.padding(bottom = 8.dp))
         }
 
-        Module("Tampilan") {
-            SectionLabel("Tema")
+        Module(tr(R.string.s_tampilan_9444c)) {
+            SectionLabel(tr(R.string.s_tema_6ae1b))
             FlowChips {
-                listOf("system" to "Ikuti sistem", "light" to "Terang", "dark" to "Gelap").forEach { (k, l) -> SelectChip(l, prefs.theme == k) { vm.setTheme(k) } }
+                listOf("system" to tr(R.string.s_ikuti_sistem_035bb), "light" to tr(R.string.s_terang_3cb30), "dark" to tr(R.string.s_gelap_5920c)).forEach { (k, l) -> SelectChip(l, prefs.theme == k) { vm.setTheme(k) } }
             }
-            SectionLabel("Tab awal")
-            FlowChips { listOf(Tab.Pantau, Tab.Tanya).forEach { t -> SelectChip(t.name, prefs.startTab.equals(t.name, true)) { vm.setStartTab(t) } } }
+            SectionLabel(tr(R.string.s_tab_awal_15dd9))
+            FlowChips { listOf(Tab.Pantau, Tab.Tanya).forEach { t -> SelectChip(t.label, prefs.startTab.equals(t.name, true)) { vm.setStartTab(t) } } }
+            // T6: bahasa app (berlaku langsung) dan bahasa jawaban AI (terpisah).
+            val appLang = remember { id.smartwimbox.i18n.L10n.pref(vm.g.context) }
+            SectionLabel(tr(R.string.s_lang_app))
+            FlowChips {
+                listOf("" to tr(R.string.s_ikuti_sistem_035bb), "id" to "Bahasa Indonesia", "en" to "English").forEach { (k, l) -> SelectChip(l, appLang == k) { vm.setAppLang(k) } }
+            }
+            SectionLabel(tr(R.string.s_lang_ai))
+            FlowChips {
+                listOf("" to tr(R.string.s_lang_follow_message), "id" to "Bahasa Indonesia", "en" to "English").forEach { (k, l) -> SelectChip(l, prefs.aiLang == k) { vm.setAiLang(k) } }
+            }
+            Text(tr(R.string.s_lang_ai_hint), style = SwType.small, color = c.ink3)
             Spacer(Modifier.height(10.dp))
         }
 
         Text(
-            "SmartWimbox memakai protokol WinBox (TCP 8291). Gunakan hanya pada router milikmu atau yang kamu berwenang kelola. Password router dan API key disimpan terenkripsi di HP dan tidak pernah dikirim ke model AI.",
+            tr(R.string.s_smartwimbox_memakai_protokol_winbox_tcp_d596c),
             style = SwType.small, color = c.ink3,
         )
         Spacer(Modifier.height(24.dp))
@@ -211,16 +229,16 @@ fun RouterScreen(vm: AppViewModel) {
     if (llmLogOpen) LlmLogSheet(vm) { llmLogOpen = false }
     menuFor?.let { r ->
         SwSheet(r.name, { menuFor = null }) {
-            SwButton("Uji koneksi / ubah", { form = r; formOpen = true; menuFor = null }, Modifier.fillMaxWidth())
-            SwButton("Jadikan aktif", { vm.setActive(r.id); menuFor = null }, Modifier.fillMaxWidth())
-            SwButton("Hapus", { vm.deleteRouter(r); menuFor = null }, Modifier.fillMaxWidth(), kind = BtnKind.Danger)
+            SwButton(tr(R.string.s_uji_koneksi_ubah_22568), { form = r; formOpen = true; menuFor = null }, Modifier.fillMaxWidth())
+            SwButton(tr(R.string.s_jadikan_aktif_0c8f7), { vm.setActive(r.id); menuFor = null }, Modifier.fillMaxWidth())
+            SwButton(tr(R.string.s_hapus_9d053), { vm.deleteRouter(r); menuFor = null }, Modifier.fillMaxWidth(), kind = BtnKind.Danger)
             Spacer(Modifier.height(12.dp))
         }
     }
 }
 
 private fun maskedKey(vm: AppViewModel): String {
-    val k = vm.g.credStore.apiKey() ?: return "tidak ada"
+    val k = vm.g.credStore.apiKey() ?: return tr(R.string.s_tidak_ada_7446f)
     return if (k.length <= 8) "••••" else k.take(3) + "…••••" + k.takeLast(4)
 }
 
@@ -237,7 +255,7 @@ fun RouterRow(r: RouterEntity, active: Boolean, phase: ConnPhase?, onClick: () -
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     Text(r.name, style = SwType.title, color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                    if (active) Pill("Aktif", id.smartwimbox.ui.theme.Category.cpu)
+                    if (active) Pill(tr(R.string.s_aktif_89f29), id.smartwimbox.ui.theme.Category.cpu)
                     if (r.groupName.isNotBlank()) Tape(r.groupName.uppercase(), line = true)
                     if (r.readOnly) Tape("BACA", status = Status.warn)
                 }
@@ -252,7 +270,7 @@ fun RouterRow(r: RouterEntity, active: Boolean, phase: ConnPhase?, onClick: () -
             }
         }
         Box(Modifier.heightIn(min = 48.dp).fillMaxHeight().clickable(role = Role.Button, onClick = onMenu).padding(horizontal = 14.dp), contentAlignment = Alignment.Center) {
-            SwIconView(SwIcon.chevronRight, tone = IconTone.mute, description = "Menu ${r.name}")
+            SwIconView(SwIcon.chevronRight, tone = IconTone.mute, description = tr(R.string.s_menu_e2869, r.name))
         }
     }
 }
@@ -264,11 +282,11 @@ fun RouterPicker(vm: AppViewModel) {
     val active by vm.active.collectAsStateWithLifecycle()
     val conn by vm.conn.collectAsStateWithLifecycle()
     // Bagian 1: sama dengan layar Login, ringkas. Ketuk = masuk (progres inline); pindah menghentikan poller lama.
-    SwSheet("Ganti router", { vm.cancelLogin(); vm.pickerOpen.value = false }) {
+    SwSheet(tr(R.string.s_ganti_router_5e1ed), { vm.cancelLogin(); vm.pickerOpen.value = false }) {
         RouterLoginList(vm, routers, compact = true, onMenu = { vm.loginTo(it) })
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), modifier = Modifier.padding(vertical = 10.dp)) {
-            SwButton("Layar login", { vm.pickerOpen.value = false; vm.openLogin() })
-            SwButton("Kelola router", { vm.pickerOpen.value = false; vm.tab.value = Tab.Router })
+            SwButton(tr(R.string.s_layar_login_92b95), { vm.pickerOpen.value = false; vm.openLogin() })
+            SwButton(tr(R.string.s_kelola_router_208c8), { vm.pickerOpen.value = false; vm.tab.value = Tab.Router })
         }
     }
 }
@@ -292,30 +310,30 @@ private fun RouterInfoCard(vm: AppViewModel, r: RouterEntity, phase: ConnPhase?)
             Column(Modifier.weight(1f)) {
                 Text(r.name + (r.lastBoard?.let { " · $it" } ?: ""), style = SwType.hero, color = c.ink, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 Text(
-                    listOfNotNull(r.lastVersion?.let { "RouterOS $it" }, r.host).joinToString(" · "),
+                    listOfNotNull(r.lastVersion?.let { tr(R.string.s_routeros_95243, it) }, r.host).joinToString(" · "),
                     style = SwType.monoSmall, color = c.ink3, maxLines = 1, overflow = TextOverflow.Ellipsis,
                 )
             }
             when (phase) {
-                ConnPhase.Warm -> Tape("Online", status = Status.ok)
-                ConnPhase.Connecting -> Tape("Menyambung", status = Status.warn)
-                ConnPhase.Failed -> Tape("Gagal", status = Status.crit)
-                else -> Tape("Dingin", line = true)
+                ConnPhase.Warm -> Tape(tr(R.string.s_online_c3e83), status = Status.ok)
+                ConnPhase.Connecting -> Tape(tr(R.string.s_menyambung_6440b), status = Status.warn)
+                ConnPhase.Failed -> Tape(tr(R.string.s_gagal_224bc), status = Status.crit)
+                else -> Tape(tr(R.string.s_dingin_1a2bd), line = true)
             }
         }
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            listOf(stat("CPU"), stat("Uptime"), stat("Suhu", "Mem bebas")).forEachIndexed { i, s ->
+            listOf(stat("CPU"), stat(tr(R.string.s_uptime_6aafa)), stat(tr(R.string.s_suhu_9337b), tr(R.string.s_mem_bebas_9e987))).forEachIndexed { i, s ->
                 Column(
                     Modifier.weight(1f).fillMaxHeight().clip(SwShapes.inner).background(c.paper).border(1.dp, c.rule, SwShapes.inner).padding(8.dp),
                     verticalArrangement = Arrangement.spacedBy(2.dp),
                 ) {
-                    Lbl(s?.label ?: listOf("CPU", "Uptime", "Suhu")[i])
+                    Lbl(s?.label ?: listOf("CPU", tr(R.string.s_uptime_6aafa), tr(R.string.s_suhu_9337b))[i])
                     Text(s?.let { (it.value + " " + it.unit).trim() } ?: "–", style = SwType.title.copy(fontWeight = androidx.compose.ui.text.font.FontWeight.Bold), color = c.ink, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
             }
         }
         Text(
-            r.lastOverviewAt?.let { "Data dari router, diambil ${id.smartwimbox.domain.Fmt.ago(it)}" } ?: "Belum ada data. Buka Pantau untuk membaca router.",
+            r.lastOverviewAt?.let { tr(R.string.s_data_dari_router_diambil_ba6ed, id.smartwimbox.domain.Fmt.ago(it)) } ?: tr(R.string.s_belum_ada_data_buka_pantau_c8292),
             style = SwType.source, color = c.ink3,
         )
     }

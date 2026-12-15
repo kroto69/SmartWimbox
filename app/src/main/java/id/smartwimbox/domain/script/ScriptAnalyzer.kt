@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.script
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.domain.crud.RouterScripts
 
 /*
@@ -7,7 +10,9 @@ import id.smartwimbox.domain.crud.RouterScripts
  * (lokal, murni, teruji), lalu hanya dijalankan setelah pengguna menyetujui di ScriptPreviewSheet.
  */
 
-enum class Risk(val label: String, val rank: Int) { Rendah("RENDAH", 0), Sedang("SEDANG", 1), Tinggi("TINGGI", 2), Ditolak("DITOLAK", 3) }
+enum class Risk(private val labelSrc: Any, val rank: Int) { Rendah("RENDAH", 0), Sedang("SEDANG", 1), Tinggi("TINGGI", 2), Ditolak("DITOLAK", 3) ;
+    val label: String get() = id.smartwimbox.i18n.L10n.text(labelSrc)
+}
 
 /** Satu perintah RouterOS hasil urai. [target] = isi `[find …]` / nomor untuk set/remove/enable/disable. */
 data class ScriptCmd(
@@ -34,7 +39,7 @@ data class Analysis(
     val prepared: List<String> = emptyList(),
 ) {
     val risk: Risk get() = if (parseError != null) Risk.Ditolak else lines.maxByOrNull { it.risk.rank }?.risk ?: Risk.Rendah
-    val errors get() = (listOfNotNull(parseError) + lines.flatMap { l -> l.errors.map { "Baris ${l.cmd.line}: $it" } })
+    val errors get() = (listOfNotNull(parseError) + lines.flatMap { l -> l.errors.map { tr(R.string.s_baris_a9d73, l.cmd.line, it) } })
     val canRun get() = parseError == null && lines.isNotEmpty() && lines.none { it.errors.isNotEmpty() || it.risk == Risk.Ditolak }
     /** "Yang berubah": jumlah per menu dan jenis. */
     fun changes(): List<String> = lines.groupBy { it.cmd.path }.map { (p, ls) ->
@@ -88,7 +93,7 @@ object ScriptAnalyzer {
             buf.append(line)
             logical += start to buf.toString(); buf = StringBuilder()
         }
-        if (buf.isNotBlank()) error("Baris lanjutan \\ di akhir script tidak lengkap.")
+        if (buf.isNotBlank()) error(tr(R.string.s_baris_lanjutan_di_akhir_script_8a94d))
         val out = ArrayList<ScriptCmd>()
         var ctx = ""
         val blockStack = ArrayList<String>()
@@ -109,13 +114,13 @@ object ScriptAnalyzer {
                 val opens = p.endsWith("{")
                 if (opens) p = p.dropLast(1).trim()
                 val (path, rest) = if (p.startsWith("/")) splitPath(p) else ctx to p
-                if (opens) { blockStack += ctx; ctx = path; if (rest.isNotBlank()) error("Baris $ln: blok harus berupa '/menu {'."); continue }
+                if (opens) { blockStack += ctx; ctx = path; if (rest.isNotBlank()) error(tr(R.string.s_baris_blok_harus_berupa_menu_339bf, ln)); continue }
                 if (rest.isBlank()) { ctx = path; continue }
-                if (path.isBlank()) error("Baris $ln: perintah \"${rest.take(30)}\" tanpa menu (/…).")
+                if (path.isBlank()) error(tr(R.string.s_baris_perintah_tanpa_menu_0e676, ln, rest.take(30)))
                 out += command(ln, p, path, rest)
             }
         }
-        if (blockStack.isNotEmpty()) error("Blok '{' tidak ditutup.")
+        if (blockStack.isNotEmpty()) error(tr(R.string.s_blok_tidak_ditutup_225d2))
         out
     }
 
@@ -146,7 +151,7 @@ object ScriptAnalyzer {
             when (c) {
                 '"' -> { inQ = true; sb.append(c) }
                 '[' -> { sq++; sb.append(c) }
-                ']' -> { sq--; if (sq < 0) error("Baris $ln: ']' tanpa '['."); sb.append(c) }
+                ']' -> { sq--; if (sq < 0) error(tr(R.string.s_baris_tanpa_b5dcb, ln)); sb.append(c) }
                 ';' -> if (sq == 0) { out += sb.toString(); sb.clear() } else sb.append(c)
                 '{' -> if (sq == 0) { sb.append('{'); out += sb.toString(); sb.clear() } else sb.append(c)
                 '}' -> if (sq == 0) { out += sb.toString(); out += "}"; sb.clear() } else sb.append(c)
@@ -154,8 +159,8 @@ object ScriptAnalyzer {
             }
             i++
         }
-        if (inQ) error("Baris $ln: tanda kutip tidak ditutup.")
-        if (sq != 0) error("Baris $ln: kurung [ ] tidak seimbang.")
+        if (inQ) error(tr(R.string.s_baris_tanda_kutip_tidak_ditutup_025fb, ln))
+        if (sq != 0) error(tr(R.string.s_baris_kurung_tidak_seimbang_15431, ln))
         out += sb.toString()
         return out
     }
@@ -177,7 +182,7 @@ object ScriptAnalyzer {
 
     private fun command(ln: Int, raw: String, path: String, rest: String): ScriptCmd {
         val tokens = tokens(rest)
-        val verb = tokens.firstOrNull()?.lowercase() ?: error("Baris $ln: perintah kosong.")
+        val verb = tokens.firstOrNull()?.lowercase() ?: error(tr(R.string.s_baris_perintah_kosong_4e295, ln))
         var target: String? = null
         val args = LinkedHashMap<String, String>()
         for (t in tokens.drop(1)) {
@@ -228,8 +233,8 @@ object ScriptAnalyzer {
 
     fun analyze(script: String, scriptId: String, facts: RouterFacts = RouterFacts()): Analysis {
         val withId = script.replace(ID_PLACEHOLDER, scriptId)
-        val cmds = parse(withId).getOrElse { return Analysis(emptyList(), "Script tidak bisa diurai: ${it.message}") }
-        if (cmds.isEmpty()) return Analysis(emptyList(), "Script kosong.")
+        val cmds = parse(withId).getOrElse { return Analysis(emptyList(), tr(R.string.s_script_tidak_bisa_diurai_cd5e5, it.message)) }
+        if (cmds.isEmpty()) return Analysis(emptyList(), tr(R.string.s_script_kosong_63154))
         val lines = cmds.map { check(it, scriptId, facts) }
         val prepared = cmds.map { prepare(it, scriptId) }
         return Analysis(lines, null, prepared)
@@ -241,11 +246,11 @@ object ScriptAnalyzer {
         fun deny(why: String) = LineCheck(c, Risk.Ditolak, why, listOf(why))
 
         // DITOLAK: perintah skrip, berbahaya, atau dengan sandi tertulis.
-        if (p == ":") return deny(if (v == "execute") ":execute tidak diizinkan." else "Perintah skrip (:$v) tidak dijalankan di Mode Script.")
+        if (p == ":") return deny(if (v == "execute") ":execute tidak diizinkan." else tr(R.string.s_perintah_skrip_tidak_dijalankan_di_a0866, v))
         if (p == "/import" || v == "import" || p.startsWith("/import")) return deny("/import tidak diizinkan.")
         if (p.startsWith("/tool fetch") || (p == "/tool" && v == "fetch")) return deny("/tool fetch tidak diizinkan.")
         if (p == "/system" && v in setOf("reboot", "shutdown", "reset-configuration")) return deny("/system $v tidak diizinkan dari app.")
-        if (p == "/system reset-configuration" || p == "/system reboot" || p == "/system shutdown") return deny("${c.path} tidak diizinkan dari app.")
+        if (p == "/system reset-configuration" || p == "/system reboot" || p == "/system shutdown") return deny(tr(R.string.s_tidak_diizinkan_dari_app_199d2, c.path))
         if (p == "/system backup" && v == "load") return deny("/system backup load tidak diizinkan.")
         if (p == "/system script" && v == "run") return deny("/system script run tidak diizinkan.")
         if (p == "/file" && v == "remove") return deny("/file remove tidak diizinkan.")
@@ -254,39 +259,39 @@ object ScriptAnalyzer {
         if (p == "/certificate" && v == "remove") return deny("/certificate remove tidak diizinkan.")
         if (p == "/ip service" && v in setOf("disable", "set", "remove")) {
             val svc = (c.target.orEmpty() + " " + c.args["name"].orEmpty()).lowercase()
-            if (mgmtServices.any { it in svc } || c.target == null) return deny("Mengubah service yang dipakai app (winbox/api/www-ssl) tidak diizinkan.")
+            if (mgmtServices.any { it in svc } || c.target == null) return deny(tr(R.string.s_mengubah_service_yang_dipakai_app_7492a))
         }
         c.args.forEach { (k, value) ->
             if (passwordKeys.matches(k) && value.isNotEmpty() && !placeholderPw.matches(value)) return deny("Sandi tertulis di script ($k=…). Pakai penanda {{PW1}}.")
         }
-        if (v !in verbs) err += "Perintah \"$v\" tidak dikenal."
+        if (v !in verbs) err += tr(R.string.s_perintah_tidak_dikenal_68be7, v)
 
         // f) Sanitasi nilai: tanpa karakter kontrol, tanpa substitusi perintah/variabel di nilai.
         c.args.forEach { (k, value) ->
-            if (!RouterScripts.safe(value)) err += "Nilai $k berisi karakter kontrol."
-            if ('[' in value || ']' in value) err += "Nilai $k berisi [ ] (penyisipan perintah)."
-            if ('$' in value) err += "Nilai $k berisi \$ (variabel) — tidak didukung."
-            if (';' in value && k != "on-event") err += "Nilai $k berisi ';'."
+            if (!RouterScripts.safe(value)) err += tr(R.string.s_nilai_berisi_karakter_kontrol_1ba83, k)
+            if ('[' in value || ']' in value) err += tr(R.string.s_nilai_berisi_penyisipan_perintah_ae212, k)
+            if ('$' in value) err += tr(R.string.s_nilai_berisi_variabel_tidak_didukung_1fce5, k)
+            if (';' in value && k != "on-event") err += tr(R.string.s_nilai_berisi_0a812, k)
         }
         c.target?.let { t ->
             if (t.startsWith("[") && !Regex("""^\[\s*find(\s+where)?\b[^\[\]]*]$""").matches(t)) err += "Target harus [find …] sederhana."
-            if ('$' in t) err += "Target berisi \$."
+            if ('$' in t) err += tr(R.string.s_target_berisi_dd9bf)
         }
-        if (v in setOf("set", "remove", "enable", "disable", "unset") && c.target == null) err += "Tidak ada target (mis. [find name=…])."
+        if (v in setOf("set", "remove", "enable", "disable", "unset") && c.target == null) err += tr(R.string.s_tidak_ada_target_mis_find_35343)
         if (v in setOf("set", "remove", "enable", "disable") && c.target?.let { it.startsWith("[") && Regex("""^\[\s*find\s*]$""").matches(it) } == true) err += "[find] tanpa syarat mengenai SEMUA entri."
 
         // c) Validasi terhadap data router.
         if (f.known) {
             listOf("interface", "in-interface", "out-interface", "master-interface", "bridge").forEach { k ->
                 c.args[k]?.takeIf { it.isNotBlank() && !it.startsWith("!") && it !in f.interfaces && !(p.endsWith("bridge") && k == "bridge" && v == "add") }?.let {
-                    if (!(p == "/interface vlan" && k == "interface" && it in f.interfaces) && !(p == "/interface bridge" && v == "add")) err += "Interface \"$it\" tidak ada di router."
+                    if (!(p == "/interface vlan" && k == "interface" && it in f.interfaces) && !(p == "/interface bridge" && v == "add")) err += tr(R.string.s_interface_tidak_ada_di_router_a9e15, it)
                 }
             }
-            if (p == "/ppp secret" || p == "/ppp profile" && v != "add") c.args["profile"]?.takeIf { it.isNotBlank() && it !in f.pppProfiles }?.let { err += "Profil PPP \"$it\" tidak ada." }
-            if (p == "/ip hotspot user") c.args["profile"]?.takeIf { it.isNotBlank() && it !in f.hotspotProfiles }?.let { err += "Profil hotspot \"$it\" tidak ada." }
-            if (v == "add" && p == "/interface vlan") c.args["name"]?.takeIf { it in f.interfaces }?.let { err += "Interface \"$it\" sudah ada." }
-            if (v == "add" && p == "/queue simple") c.args["name"]?.takeIf { it in f.queues }?.let { err += "Queue \"$it\" sudah ada." }
-            if (v == "add" && p == "/ppp profile") c.args["name"]?.takeIf { it in f.pppProfiles }?.let { err += "Profil \"$it\" sudah ada." }
+            if (p == "/ppp secret" || p == "/ppp profile" && v != "add") c.args["profile"]?.takeIf { it.isNotBlank() && it !in f.pppProfiles }?.let { err += tr(R.string.s_profil_ppp_tidak_ada_e2399, it) }
+            if (p == "/ip hotspot user") c.args["profile"]?.takeIf { it.isNotBlank() && it !in f.hotspotProfiles }?.let { err += tr(R.string.s_profil_hotspot_tidak_ada_81e93, it) }
+            if (v == "add" && p == "/interface vlan") c.args["name"]?.takeIf { it in f.interfaces }?.let { err += tr(R.string.s_interface_sudah_ada_4c551, it) }
+            if (v == "add" && p == "/queue simple") c.args["name"]?.takeIf { it in f.queues }?.let { err += tr(R.string.s_queue_sudah_ada_f7367, it) }
+            if (v == "add" && p == "/ppp profile") c.args["name"]?.takeIf { it in f.pppProfiles }?.let { err += tr(R.string.s_profil_sudah_ada_7660d, it) }
         }
 
         // d) Risiko.
@@ -311,7 +316,7 @@ object ScriptAnalyzer {
         if (lock != null) { risk = Risk.Tinggi; warn += lock }
 
         if (risk < Risk.Tinggi && v in setOf("set", "enable", "disable") && p.startsWith("/interface") && f.mgmtInterface != null && c.target?.contains(f.mgmtInterface) == true) {
-            risk = Risk.Tinggi; warn += "Mengubah interface yang dipakai app (${f.mgmtInterface})."
+            risk = Risk.Tinggi; warn += tr(R.string.s_mengubah_interface_yang_dipakai_app_0db38, f.mgmtInterface)
         }
         if (v == "add" && c.args["comment"]?.contains("sw:$id") != true) warn += "comment=\"sw:$id\" ditambahkan app (untuk pembatalan)."
         return LineCheck(c, risk, translate(c), err, warn)
@@ -320,7 +325,7 @@ object ScriptAnalyzer {
     /** Anti-terkunci: drop/reject input yang bisa mengenai IP HP / port app, perubahan IP/bridge/service manajemen. */
     fun lockout(c: ScriptCmd, f: RouterFacts): String? {
         val p = c.path.lowercase()
-        val msg = "Bisa memutus akses kamu ke router."
+        val msg = tr(R.string.s_bisa_memutus_akses_kamu_ke_db2d2)
         if (p == "/ip firewall filter" && c.verb in setOf("add", "set", "enable") ) {
             val chain = c.args["chain"]?.lowercase()
             val action = c.args["action"]?.lowercase()
@@ -333,12 +338,12 @@ object ScriptAnalyzer {
                 if (port != null && !portMatches(port, f.appPort)) return null
                 if (src != null && !src.startsWith("!") && f.appIp != null && !ipInCidr(f.appIp, src)) return null
                 if (src != null && src.startsWith("!") && f.appIp != null && ipInCidr(f.appIp, src.drop(1))) return null
-                return "$msg Aturan drop input ini bisa mengenai IP HP (${f.appIp ?: "tidak diketahui"}) port ${f.appPort}."
+                return tr(R.string.s_aturan_drop_input_ini_bisa_9ed0d, msg, f.appIp ?: "tidak diketahui", f.appPort)
             }
-            if (c.verb == "set" && c.target != null) return "$msg Mengubah aturan firewall input yang ada."
+            if (c.verb == "set" && c.target != null) return tr(R.string.s_mengubah_aturan_firewall_input_yang_152a6, msg)
         }
-        if (p == "/ip address" && c.verb in setOf("set", "remove", "disable")) return "$msg Mengubah alamat IP router."
-        if (p == "/interface bridge port" && c.verb in setOf("set", "remove", "disable", "add")) return if (c.verb == "add") null else "$msg Mengubah port bridge."
+        if (p == "/ip address" && c.verb in setOf("set", "remove", "disable")) return tr(R.string.s_mengubah_alamat_ip_router_6f665, msg)
+        if (p == "/interface bridge port" && c.verb in setOf("set", "remove", "disable", "add")) return if (c.verb == "add") null else tr(R.string.s_mengubah_port_bridge_0e6d6, msg)
         if (p == "/ip service" && c.verb != "print") return msg
         return null
     }
@@ -378,24 +383,24 @@ object ScriptAnalyzer {
     // ---------------- Terjemahan per baris ----------------
 
     private val menuNames = mapOf(
-        "/ip firewall filter" to "aturan firewall", "/ip firewall nat" to "aturan NAT", "/ip firewall mangle" to "aturan mangle",
-        "/ip firewall address-list" to "address-list", "/ip address" to "alamat IP", "/ip route" to "rute", "/interface vlan" to "VLAN",
-        "/interface bridge" to "bridge", "/interface bridge port" to "port bridge", "/ip pool" to "pool IP", "/ip dhcp-server" to "server DHCP",
-        "/ip dhcp-server network" to "jaringan DHCP", "/ppp profile" to "profil PPP", "/ppp secret" to "akun PPPoE", "/queue simple" to "simple queue",
-        "/queue tree" to "queue tree", "/ip hotspot user" to "user hotspot", "/ip dns static" to "DNS statis", "/system scheduler" to "jadwal",
-        "/ip service" to "service", "/user" to "user router", "/interface" to "interface", "/tool netwatch" to "netwatch",
+        "/ip firewall filter" to tr(R.string.s_aturan_firewall_9c856), "/ip firewall nat" to tr(R.string.s_aturan_nat_c2fe0), "/ip firewall mangle" to tr(R.string.s_aturan_mangle_b06df),
+        "/ip firewall address-list" to "address-list", "/ip address" to tr(R.string.s_alamat_ip_7070b), "/ip route" to "rute", "/interface vlan" to "VLAN",
+        "/interface bridge" to "bridge", "/interface bridge port" to tr(R.string.s_port_bridge_c21b2), "/ip pool" to tr(R.string.s_pool_ip_776af), "/ip dhcp-server" to tr(R.string.s_server_dhcp_e9b77),
+        "/ip dhcp-server network" to tr(R.string.s_jaringan_dhcp_b324a), "/ppp profile" to tr(R.string.s_profil_ppp_bc501), "/ppp secret" to tr(R.string.s_akun_pppoe_ff5d3), "/queue simple" to tr(R.string.s_simple_queue_298d5),
+        "/queue tree" to tr(R.string.s_queue_tree_c107c), "/ip hotspot user" to tr(R.string.s_user_hotspot_2d91b), "/ip dns static" to tr(R.string.s_dns_statis_4beeb), "/system scheduler" to "jadwal",
+        "/ip service" to "service", "/user" to tr(R.string.s_user_router_2d498), "/interface" to "interface", "/tool netwatch" to "netwatch",
     )
 
     fun translate(c: ScriptCmd): String {
         val menu = menuNames[c.path.lowercase()] ?: c.path
-        val verb = when (c.verb) { "add" -> "Menambah"; "set" -> "Mengubah"; "remove" -> "Menghapus"; "enable" -> "Mengaktifkan"; "disable" -> "Menonaktifkan"; "print", "export" -> "Menampilkan"; else -> c.verb }
+        val verb = when (c.verb) { "add" -> tr(R.string.s_menambah_c220d); "set" -> tr(R.string.s_mengubah_aafa8); "remove" -> tr(R.string.s_menghapus_f6d40); "enable" -> tr(R.string.s_mengaktifkan_b4975); "disable" -> tr(R.string.s_menonaktifkan_0ca0d); "print", "export" -> tr(R.string.s_menampilkan_ef55a); else -> c.verb }
         val a = c.args
         val detail = buildList {
             a["chain"]?.let { add("chain $it") }
-            a["action"]?.let { add(when (it) { "drop" -> "blokir"; "accept" -> "izinkan"; "reject" -> "tolak"; "add-src-to-address-list" -> "masukkan sumber ke list ${a["address-list"].orEmpty()}"; "masquerade" -> "masquerade"; else -> it }) }
+            a["action"]?.let { add(when (it) { "drop" -> "blokir"; "accept" -> "izinkan"; "reject" -> "tolak"; "add-src-to-address-list" -> tr(R.string.s_masukkan_sumber_ke_list_86495, a["address-list"].orEmpty()); "masquerade" -> "masquerade"; else -> it }) }
             a["protocol"]?.let { add(it) }
             a["dst-port"]?.let { add("port $it") }
-            a["src-address-list"]?.let { add("dari list $it") }
+            a["src-address-list"]?.let { add(tr(R.string.s_dari_list_c1360, it)) }
             a["src-address"]?.let { add("dari $it") }
             a["connection-state"]?.let { add("koneksi $it") }
             a["address"]?.let { add(it) }
@@ -443,7 +448,7 @@ object ScriptAnalyzer {
                 "add" -> addMenus += c.path
                 "set", "enable", "disable", "remove" -> {
                     val s = snaps[c.line]
-                    if (s == null || !s.single || s.old.values.any { it == null }) { notes += "Baris ${c.line}: nilai lama tidak terbaca (target harus tepat satu entri) — andalkan backup."; backup = true; continue }
+                    if (s == null || !s.single || s.old.values.any { it == null }) { notes += tr(R.string.s_baris_nilai_lama_tidak_terbaca_cfda2, c.line); backup = true; continue }
                     // set name=… mengubah kunci find: pembatalan mencari dengan nama baru.
                     val find = c.args["name"]?.takeIf { c.verb == "set" }?.let { "[find name=${RouterScripts.q(it)}]" } ?: c.target!!
                     val sets = s.old.entries.joinToString(" ") { (k, v) -> if (v.isNullOrEmpty() || v == "~") "!$k" else "$k=${RouterScripts.q(v)}" }
@@ -456,7 +461,7 @@ object ScriptAnalyzer {
                     } else setLine
                 }
                 "print", "export", "find", "get", "monitor" -> {}
-                else -> { notes += "Baris ${c.line}: \"${c.verb}\" tidak punya pembatalan otomatis."; backup = true }
+                else -> { notes += tr(R.string.s_baris_tidak_punya_pembatalan_otomatis_1251b, c.line, c.verb); backup = true }
             }
         }
         addMenus.forEach { m -> out += "$m remove [find comment~${RouterScripts.q("sw:$id")}]" }
@@ -493,8 +498,8 @@ data class CapabilitySet(val policies: Set<String>, val group: String? = null) {
 
     /** Alasan Terapkan dimatikan, atau null. Dead-man butuh write+policy+test (scheduler). */
     fun blockReason(): String? = when {
-        !canWrite -> "Akun ini tidak punya hak write: hanya bisa membuat draf."
-        !canPolicy || !canTest -> "Akun ini tidak punya policy/test: jaring pengaman (scheduler) tidak bisa dipasang."
+        !canWrite -> tr(R.string.s_akun_ini_tidak_punya_hak_16592)
+        !canPolicy || !canTest -> tr(R.string.s_akun_ini_tidak_punya_policy_ac2c1)
         else -> null
     }
 

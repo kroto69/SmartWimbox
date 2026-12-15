@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.screens
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import android.content.Intent
 import android.speech.RecognizerIntent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -126,21 +129,22 @@ fun TanyaScreen(vm: AppViewModel) {
             .collect { top -> if (top && total > messages.size && !follow) vm.loadOlder() }
     }
 
+    androidx.compose.runtime.CompositionLocalProvider(id.smartwimbox.ui.components.LocalDemoMode provides prefs.demoMode) {
     Column(Modifier.fillMaxSize().imePadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             Text(
-                if (tid == null) "Percakapan baru" else thread?.title ?: "Percakapan", style = SwType.title, color = c.ink,
+                if (tid == null) tr(R.string.s_percakapan_baru_1b28f) else thread?.title ?: tr(R.string.s_percakapan_807cf), style = SwType.title, color = c.ink,
                 modifier = Modifier.weight(1f), maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
             )
             // Bagian 3: Baru · Bersihkan (Urungkan 5 dtk) · Riwayat (disembunyikan di mode "Jangan simpan").
-            SwButton("Baru", { vm.newThread() }, small = true, icon = id.smartwimbox.ui.components.SwIcon.plus)
+            SwButton(tr(R.string.s_baru_5356c), { vm.newThread() }, small = true, icon = id.smartwimbox.ui.components.SwIcon.plus)
             if (tid != null) {
                 Spacer(Modifier.width(6.dp))
-                SwButton("Bersihkan", { vm.clearThread() }, small = true)
+                SwButton(tr(R.string.s_bersihkan_0f994), { vm.clearThread() }, small = true)
             }
             if (prefs.chatMode != "off") {
                 Spacer(Modifier.width(6.dp))
-                SwButton("Riwayat", { threadsOpen = true }, small = true, icon = id.smartwimbox.ui.components.SwIcon.riwayat)
+                SwButton(tr(R.string.s_riwayat_bdeac), { threadsOpen = true }, small = true, icon = id.smartwimbox.ui.components.SwIcon.riwayat)
             }
         }
         LazyColumn(
@@ -151,14 +155,14 @@ fun TanyaScreen(vm: AppViewModel) {
             if (total > messages.size) {
                 item(key = "older", contentType = "older") {
                     Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                        SwButton("Muat ${minOf(AppViewModel.PAGE, total - messages.size)} pesan sebelumnya", { vm.loadOlder() }, small = true)
+                        SwButton(tr(R.string.s_muat_pesan_sebelumnya_24a98, minOf(AppViewModel.PAGE, total - messages.size)), { vm.loadOlder() }, small = true)
                     }
                 }
             }
             if ((thread?.summaryUpTo ?: 0) > 0) {
                 item(key = "compacted", contentType = "compacted") {
                     Text(
-                        "Pesan sebelumnya diringkas untuk AI. Semua pesan tetap terlihat di sini.",
+                        tr(R.string.s_pesan_sebelumnya_diringkas_untuk_ai_96af5),
                         style = SwType.monoSmall, color = c.ink3,
                         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp), textAlign = androidx.compose.ui.text.style.TextAlign.Center,
                     )
@@ -167,8 +171,8 @@ fun TanyaScreen(vm: AppViewModel) {
             if (messages.isEmpty() && !showLive) {
                 item(key = "empty", contentType = "empty") {
                     Column(Modifier.padding(vertical = 24.dp)) {
-                        Text("Tanya soal ${r.name}", style = SwType.hero, color = c.ink)
-                        Text("Jawaban tampil sebagai layar, angka diambil langsung dari router.", style = SwType.body, color = c.ink2, modifier = Modifier.padding(top = 6.dp))
+                        Text(tr(R.string.s_tanya_soal_dac29, r.name), style = SwType.hero, color = c.ink)
+                        Text(tr(R.string.s_jawaban_tampil_sebagai_layar_angka_5ece5), style = SwType.body, color = c.ink2, modifier = Modifier.padding(top = 6.dp))
                     }
                 }
             }
@@ -180,15 +184,16 @@ fun TanyaScreen(vm: AppViewModel) {
         pin?.let { q ->
             Module("SARAN", modifier = Modifier.padding(horizontal = 12.dp)) {
                 Row(Modifier.padding(vertical = 6.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Sering ditanyakan: \"$q\". Sematkan ke Pantau?", style = SwType.small, color = c.ink, modifier = Modifier.weight(1f))
-                    SwButton("Sematkan", { vm.pin(q) }, small = true, kind = BtnKind.Primary)
-                    SwButton("Nanti", { vm.pinSuggestion.value = null }, small = true)
+                    Text(tr(R.string.s_sering_ditanyakan_sematkan_ke_pantau_c22d9, q), style = SwType.small, color = c.ink, modifier = Modifier.weight(1f))
+                    SwButton(tr(R.string.s_sematkan_6fb4b), { vm.pin(q) }, small = true, kind = BtnKind.Primary)
+                    SwButton(tr(R.string.s_nanti_b96e0), { vm.pinSuggestion.value = null }, small = true)
                 }
             }
         }
         AskBar(vm, suggestions, running = liveId != null) { follow = true }
     }
     if (threadsOpen) ThreadsSheet(vm) { threadsOpen = false }
+    }
 }
 
 /** Jawaban yang sedang di-stream: satu-satunya bagian yang recompose per source baru. */
@@ -199,7 +204,7 @@ private fun LiveAnswer(vm: AppViewModel, streaming: androidx.compose.runtime.Sta
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             AssistantDot()
-            Text("SmartWimbox · " + live.status, style = SwType.monoSmall, color = Sw.c.ink3, modifier = Modifier.weight(1f, fill = false))
+            Text(tr(R.string.s_smartwimbox_7ddb9) + live.status, style = SwType.monoSmall, color = Sw.c.ink3, modifier = Modifier.weight(1f, fill = false))
             SwLoader()
         }
         // Panel proses agent (① maksud ② rencana ③ kode) di atas UI yang mulai tampil (④).
@@ -219,6 +224,8 @@ private fun AskBar(vm: AppViewModel, suggestions: List<String>, running: Boolean
     var input by rememberSaveable { mutableStateOf("") }
     val prefill by vm.prefill.collectAsStateWithLifecycle()
     LaunchedEffect(prefill) { prefill?.let { input = it; vm.prefill.value = null } }
+    // T4: prefetch spekulatif snapshot router saat mengetik (debounce 400 ms, tanpa LLM).
+    LaunchedEffect(input.length >= 3) { if (input.length >= 3) { kotlinx.coroutines.delay(400); vm.prefetchSnapshot() } }
     val voice = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { res ->
         res.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.let { input = it }
     }
@@ -226,7 +233,7 @@ private fun AskBar(vm: AppViewModel, suggestions: List<String>, running: Boolean
     Column(Modifier.background(c.paper)) {
         CmdRow(suggestions, { s ->
             when {
-                s == "Cek client" -> input = "cek "
+                s == tr(R.string.s_cek_client_b5148) -> input = if (id.smartwimbox.i18n.L10n.isIndonesian) "cek " else "check "
                 else -> { onSend(); vm.ask(s, source = "chip") }
             }
         }, Modifier.padding(horizontal = 14.dp), onLongPick = { vm.hideChip(it) })
@@ -239,24 +246,24 @@ private fun AskBar(vm: AppViewModel, suggestions: List<String>, running: Boolean
             Box(
                 Modifier.weight(1f).heightIn(min = 44.dp).clip(SwShapes.button).background(c.card).border(1.dp, c.rule, SwShapes.button).padding(horizontal = 12.dp, vertical = 11.dp),
             ) {
-                if (input.isEmpty()) Text("Tanya router, trafik, atau client…", style = SwType.body, color = c.ink3)
+                if (input.isEmpty()) Text(tr(R.string.s_tanya_router_trafik_atau_client_384ea), style = SwType.body, color = c.ink3)
                 BasicTextField(
-                    input, { input = it }, Modifier.fillMaxWidth().semantics { contentDescription = "Pertanyaan" },
+                    input, { input = it }, Modifier.fillMaxWidth().semantics { contentDescription = tr(R.string.s_pertanyaan_9ef06) },
                     textStyle = SwType.body.copy(color = c.ink), cursorBrush = SolidColor(c.ink), maxLines = 4,
                     keyboardOptions = KeyboardOptions(imeAction = ImeAction.Send),
                     keyboardActions = KeyboardActions(onSend = { send(input) }),
                 )
             }
             if (running) {
-                SwButton("Berhenti", { vm.cancelStream() }, kind = BtnKind.Danger, icon = id.smartwimbox.ui.components.SwIcon.stop)
+                SwButton(tr(R.string.s_berhenti_33732), { vm.cancelStream() }, kind = BtnKind.Danger, icon = id.smartwimbox.ui.components.SwIcon.stop)
             } else if (input.isBlank()) {
-                SwButton("Suara", {
+                SwButton(tr(R.string.s_suara_344c9), {
                     runCatching {
                         voice.launch(Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM).putExtra(RecognizerIntent.EXTRA_LANGUAGE, "id-ID"))
                     }
                 }, icon = id.smartwimbox.ui.components.SwIcon.mic)
             } else {
-                SwButton("Kirim", { send(input) }, kind = BtnKind.Primary, icon = id.smartwimbox.ui.components.SwIcon.send)
+                SwButton(tr(R.string.s_kirim_00d16), { send(input) }, kind = BtnKind.Primary, icon = id.smartwimbox.ui.components.SwIcon.send)
             }
         }
     }
@@ -287,9 +294,9 @@ private fun MessageItem(vm: AppViewModel, m: ChatMessageEntity, readOnly: Boolea
         Row(Modifier.padding(horizontal = 4.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
             AssistantDot()
             Text(
-                "SmartWimbox · " + Fmt.hm(m.createdAt) + when (m.origin) {
-                    "fast" -> " · langsung dari router"
-                    "fallback" -> " · AI tidak tersedia - jawaban dasar"
+                tr(R.string.s_smartwimbox_7ddb9) + Fmt.hm(m.createdAt) + when (m.origin) {
+                    "fast" -> tr(R.string.s_langsung_dari_router_e1f6a)
+                    "fallback" -> tr(R.string.s_ai_tidak_tersedia_jawaban_dasar_29ba5)
                     else -> ""
                 },
                 style = SwType.monoSmall, color = c.ink3, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
@@ -308,8 +315,8 @@ private fun MessageItem(vm: AppViewModel, m: ChatMessageEntity, readOnly: Boolea
             // Jawaban jalur cepat: tanpa model. Tawarkan model untuk penjelasan lebih lanjut.
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                 // Bagian 4: Jelaskan = kirim ringkasan data yang tampil (disaring) ke AI, hanya saat ditekan.
-                SwButton("Jelaskan", { vm.explain(m) }, small = true, icon = id.smartwimbox.ui.components.SwIcon.tanya)
-                SwButton("Tanya AI lebih lanjut", { vm.ask(m.text, forceLlm = true) }, small = true)
+                SwButton(tr(R.string.s_jelaskan_e1486), { vm.explain(m) }, small = true, icon = id.smartwimbox.ui.components.SwIcon.tanya)
+                SwButton(tr(R.string.s_tanya_ai_lebih_lanjut_f3fb8), { vm.ask(m.text, forceLlm = true) }, small = true)
             }
         }
         if (m.origin == "agent" && !readOnly) id.smartwimbox.ui.components.FeedbackRow(m.feedback) { v, corr -> vm.feedback(m, v, corr) }
@@ -322,8 +329,8 @@ private fun MessageItem(vm: AppViewModel, m: ChatMessageEntity, readOnly: Boolea
 private fun ThreadsSheet(vm: AppViewModel, onClose: () -> Unit) {
     val threads by vm.threads.collectAsStateWithLifecycle()
     var confirmAll by remember { mutableStateOf(false) }
-    SwSheet("Percakapan", onClose) {
-        if (threads.isEmpty()) Text("Belum ada percakapan.", style = SwType.body, color = Sw.c.ink2)
+    SwSheet(tr(R.string.s_percakapan_807cf), onClose) {
+        if (threads.isEmpty()) Text(tr(R.string.s_belum_ada_percakapan_5e81a), style = SwType.body, color = Sw.c.ink2)
         threads.forEach { t ->
             androidx.compose.runtime.key(t.id) {
                 val state = androidx.compose.material3.rememberSwipeToDismissBoxState(
@@ -333,18 +340,18 @@ private fun ThreadsSheet(vm: AppViewModel, onClose: () -> Unit) {
                     state,
                     backgroundContent = {
                         Box(Modifier.fillMaxSize().background(Sw.c.critBg).padding(horizontal = 14.dp), contentAlignment = Alignment.CenterEnd) {
-                            Text("Hapus", style = SwType.small, color = Sw.c.crit)
+                            Text(tr(R.string.s_hapus_9d053), style = SwType.small, color = Sw.c.crit)
                         }
                     },
                 ) {
                     Row(
                         Modifier.fillMaxWidth().background(Sw.c.paper).heightIn(min = 52.dp)
                             .clickable(role = Role.Button) { vm.threadId.value = t.id; onClose() }.padding(vertical = 6.dp)
-                            .semantics { contentDescription = "Percakapan ${t.title}. Geser untuk menghapus." },
+                            .semantics { contentDescription = tr(R.string.s_percakapan_geser_untuk_menghapus_6c8b8, t.title) },
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(t.title, style = SwType.body, color = Sw.c.ink, modifier = Modifier.weight(1f), maxLines = 1)
-                        if (t.summary.isNotBlank()) Text("diringkas · ", style = SwType.monoSmall, color = Sw.c.ink3)
+                        if (t.summary.isNotBlank()) Text(tr(R.string.s_diringkas_c3a1e), style = SwType.monoSmall, color = Sw.c.ink3)
                         Text(Fmt.ago(t.updatedAt), style = SwType.monoSmall, color = Sw.c.ink3)
                     }
                 }
@@ -354,12 +361,12 @@ private fun ThreadsSheet(vm: AppViewModel, onClose: () -> Unit) {
         if (threads.isNotEmpty()) {
             Spacer(Modifier.height(10.dp))
             if (!confirmAll) {
-                SwButton("Hapus semua", { confirmAll = true }, Modifier.fillMaxWidth(), kind = BtnKind.Danger)
+                SwButton(tr(R.string.s_hapus_semua_b0851), { confirmAll = true }, Modifier.fillMaxWidth(), kind = BtnKind.Danger)
             } else {
-                Text("Hapus ${threads.size} percakapan untuk router ini? Bisa diurungkan 5 detik.", style = SwType.small, color = Sw.c.ink)
+                Text(tr(R.string.s_hapus_percakapan_untuk_router_ini_ceec8, threads.size), style = SwType.small, color = Sw.c.ink)
                 Row(Modifier.padding(top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SwButton("Batal", { confirmAll = false })
-                    SwButton("Ya, hapus semua", { vm.deleteAllThreads(); confirmAll = false; onClose() }, kind = BtnKind.Danger)
+                    SwButton(tr(R.string.s_batal_14335), { confirmAll = false })
+                    SwButton(tr(R.string.s_ya_hapus_semua_01f25), { vm.deleteAllThreads(); confirmAll = false; onClose() }, kind = BtnKind.Danger)
                 }
             }
         }

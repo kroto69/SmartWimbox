@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.tools
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import com.openui.compose.OpenUIToolProvider
 import com.openui.lang.OpenUIValue
 import id.smartwimbox.data.router.RouterError
@@ -43,7 +46,7 @@ class TimedToolProvider(
             errorValue(name, e.userText)
         } catch (e: Exception) {
             RouterPerf.record("tool:$name:error", (clock() - t0) / 1e6)
-            errorValue(name, "Gagal membaca data (${e.javaClass.simpleName}). Coba lagi.")
+            errorValue(name, tr(R.string.s_gagal_membaca_data_coba_lagi_118dd, e.javaClass.simpleName))
         }
     }
 
@@ -60,7 +63,7 @@ class TimedToolProvider(
         }
 
         fun timeoutText(tool: String, budgetMs: Long) =
-            "Router tidak menjawab dalam ${budgetMs / 1000} dtk. Coba lagi; bila berulang, cek koneksi ke router."
+            tr(R.string.s_router_tidak_menjawab_dalam_dtk_28590, budgetMs / 1000)
 
         /** Nama field teks di tipe hasil tool yang dipakai untuk menampilkan galat. */
         fun errorField(tool: String): String = when (tool) {

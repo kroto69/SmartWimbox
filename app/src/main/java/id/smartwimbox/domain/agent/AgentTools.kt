@@ -85,7 +85,8 @@ object AgentToolSpecs {
 }
 
 /** Hasil satu tool: [content] ke model, [summary] untuk panel proses. */
-data class ToolOutcome(val content: String, val summary: String, val ok: Boolean = true)
+/** [source]: asal data (snapshot | push | router | terminal | cache), untuk diagnostik per pesan (T5). */
+data class ToolOutcome(val content: String, val summary: String, val ok: Boolean = true, val source: String = "")
 
 /** Konteks satu permintaan agent: cache hasil tool dalam satu pesan, alias, entitas. */
 class RunCtx(
@@ -103,10 +104,19 @@ class RunCtx(
 class AgentTools(private val g: AppGraph) {
     private val maxChars = 2_400
 
+    /** Asal data tool: tabel push bila jalur push siap, terminal untuk tool jaringan, selain itu sesi baca. */
+    private fun sourceOf(name: String, ctx: RunCtx): String = when (name) {
+        "declare_plan" -> ""
+        "get_ping_results", "check_dns", "check_reachability", "check_block", "get_conn_stats" -> "terminal"
+        "list_interfaces", "find_down_links", "get_interface_traffic" ->
+            if (g.gateway.rows(ctx.router.id, id.smartwimbox.data.router.RouterGateway.Live.Interface) != null) "push" else "router"
+        else -> "router"
+    }
+
     suspend fun run(call: ToolCall, ctx: RunCtx): ToolOutcome {
         val args = call.args()
         val key = call.name + "|" + args.toString()
-        ctx.cache[key]?.let { return it.copy(summary = it.summary + " (cache)") }
+        ctx.cache[key]?.let { return it.copy(summary = it.summary + " (cache)", source = "cache") }
         // ADR-022: batas waktu per tool; lewat batas = "lambat", TIDAK menahan jawaban. Tool terminal dibiarkan
         // selesai di latar (SharedCalls) supaya kartu live yang sama terisi sendiri.
         val limit = ToolBudget.timeoutFor(call.name)
@@ -124,7 +134,8 @@ class AgentTools(private val g: AppGraph) {
         } catch (e: Exception) {
             ToolOutcome("galat: ${e.message?.take(120)}", "galat", false)
         }
-        val safe = out.copy(content = ctx.aliases.outgoing(g.secretFilter.text(out.content)).take(maxChars))
+        val src = out.source.ifBlank { sourceOf(call.name, ctx) }
+        val safe = out.copy(content = ctx.aliases.outgoing(g.secretFilter.text(out.content)).take(maxChars), source = src)
         if (call.name != "declare_plan") ctx.cache[key] = safe
         return safe
     }
@@ -147,6 +158,10 @@ class AgentTools(private val g: AppGraph) {
                 ToolOutcome("ok, rencana dicatat. Lanjutkan dengan tool baca.", str(a, "intent").take(80))
             }
             "get_system_status" -> {
+                // ADR-024: snapshot < 5 dtk dipakai ulang (tanpa panggilan router).
+                g.snapshots.get(r.id)?.takeIf { now - it.at < 5_000 }?.let { snap ->
+                    return ToolOutcome(snap.toContext(now) + "(sumber: snapshot ${snap.ageSec(now)} dtk)", "snapshot ${snap.ageSec(now)} dtk", source = "snapshot")
+                }
                 val sys = g.tools.live.systemInfo()
                 val net = g.tools.live.network()
                 val lines = sys.cells.map { "${it.label}: ${it.value}${it.unit}" + (it.sub.takeIf { s -> s.isNotBlank() }?.let { s -> " ($s)" } ?: "") + st(it.status) } +

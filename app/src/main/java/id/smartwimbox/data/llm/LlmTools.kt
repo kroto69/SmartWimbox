@@ -52,7 +52,7 @@ data class TurnRequest(
 sealed interface TurnEvent {
     data class Text(val delta: String) : TurnEvent
     data class Call(val call: ToolCall) : TurnEvent
-    data class Done(val ttftMs: Long?, val totalMs: Long, val stop: String?) : TurnEvent
+    data class Done(val ttftMs: Long?, val totalMs: Long, val stop: String?, val tokensIn: Int = 0, val tokensOut: Int = 0, val cacheRead: Int = 0) : TurnEvent
 }
 
 /** Asal permintaan LLM untuk log (chat, chip, tombol, ringkasan, perbaikan, uji). Dibawa lewat coroutine context. */
@@ -106,17 +106,38 @@ object ToolProtocol {
         }
     }
 
+    /** Token yang dilaporkan penyedia (bila ada di stream). */
+    data class Usage(var input: Int = 0, var output: Int = 0, var cacheRead: Int = 0)
+
+    /**
+     * Akumulator stream satu protokol. [ready] mengembalikan panggilan tool yang SUDAH lengkap sejak panggilan
+     * sebelumnya (ADR-024: agent memulai tool selagi model masih menulis); [rest] sisanya di akhir stream.
+     */
+    interface Acc {
+        fun feed(data: String): String?
+        fun ready(): List<ToolCall>
+        fun rest(): Pair<List<ToolCall>, String?>
+        val usage: Usage
+    }
+
     /** Akumulator stream OpenAI: potongan tool_calls per index digabung sampai selesai. */
-    class OpenAiAcc(private val json: Json) {
+    class OpenAiAcc(private val json: Json) : Acc {
+        override val usage = Usage()
+        private val emitted = HashSet<Int>()
         private class Partial(var id: String = "", var name: String = "", val args: StringBuilder = StringBuilder())
         private val calls = sortedMapOf<Int, Partial>()
         var finish: String? = null; private set
 
         /** Kembalikan teks delta (bila ada). Galat di event → LlmError. */
-        fun feed(data: String): String? {
+        override fun feed(data: String): String? {
             if (data == "[DONE]") return null
             val o = runCatching { json.parseToJsonElement(data).jsonObject }.getOrNull() ?: return null
             o["error"]?.let { throw LlmError(LlmError.Kind.Server, null, it.toString().take(300)) }
+            o["usage"]?.let { u -> runCatching { u.jsonObject }.getOrNull()?.let { uo ->
+                uo["prompt_tokens"]?.jsonPrimitive?.intOrNull?.let { usage.input = it }
+                uo["completion_tokens"]?.jsonPrimitive?.intOrNull?.let { usage.output = it }
+                runCatching { uo["prompt_tokens_details"]?.jsonObject?.get("cached_tokens")?.jsonPrimitive?.intOrNull }.getOrNull()?.let { usage.cacheRead = it }
+            } }
             val choice = o["choices"]?.jsonArray?.firstOrNull()?.jsonObject ?: return null
             choice["finish_reason"]?.jsonPrimitive?.contentOrNull?.let { finish = it }
             val delta = choice["delta"]?.jsonObject ?: return null
@@ -134,6 +155,17 @@ object ToolProtocol {
         }
 
         fun calls(): List<ToolCall> = calls.entries.filter { it.value.name.isNotBlank() }.map { (i, p) -> ToolCall(p.id.ifBlank { "call_$i" }, p.name, p.args.toString()) }
+
+        /** Index lengkap = sudah ada index sesudahnya, atau argumennya sudah JSON utuh. */
+        override fun ready(): List<ToolCall> {
+            val max = calls.keys.maxOrNull() ?: return emptyList()
+            return calls.entries.filter { (i, p) ->
+                i !in emitted && p.name.isNotBlank() && (i < max || isCompleteJson(p.args.toString()))
+            }.map { (i, p) -> emitted += i; ToolCall(p.id.ifBlank { "call_$i" }, p.name, p.args.toString()) }
+        }
+        override fun rest(): Pair<List<ToolCall>, String?> =
+            calls.entries.filter { it.key !in emitted && it.value.name.isNotBlank() }.map { (i, p) -> emitted += i; ToolCall(p.id.ifBlank { "call_$i" }, p.name, p.args.toString()) } to finish
+        private fun isCompleteJson(s: String) = s.isNotBlank() && s.trimEnd().endsWith("}") && runCatching { json.parseToJsonElement(s).jsonObject }.isSuccess
     }
 
     // ---------------- Anthropic ----------------
@@ -187,14 +219,25 @@ object ToolProtocol {
         return JsonArray(out.map { m -> buildJsonObject { put("role", m.role); put("content", JsonArray(m.blocks)) } })
     }
 
-    class AnthropicAcc(private val json: Json) {
+    class AnthropicAcc(private val json: Json) : Acc {
+        override val usage = Usage()
+        private val done = ArrayList<Int>()
+        private val emitted = HashSet<Int>()
         private class Partial(val id: String, val name: String, val args: StringBuilder = StringBuilder())
         private val blocks = sortedMapOf<Int, Partial>()
         var stop: String? = null; private set
 
-        fun feed(data: String): String? {
+        override fun feed(data: String): String? {
             val o = runCatching { json.parseToJsonElement(data).jsonObject }.getOrNull() ?: return null
             return when (o["type"]?.jsonPrimitive?.contentOrNull) {
+                "message_start" -> {
+                    runCatching { o["message"]?.jsonObject?.get("usage")?.jsonObject }.getOrNull()?.let { u ->
+                        usage.input = (u["input_tokens"]?.jsonPrimitive?.intOrNull ?: 0) + (u["cache_read_input_tokens"]?.jsonPrimitive?.intOrNull ?: 0) + (u["cache_creation_input_tokens"]?.jsonPrimitive?.intOrNull ?: 0)
+                        usage.cacheRead = u["cache_read_input_tokens"]?.jsonPrimitive?.intOrNull ?: 0
+                    }
+                    null
+                }
+                "content_block_stop" -> { o["index"]?.jsonPrimitive?.intOrNull?.let { done += it }; null }
                 "content_block_start" -> {
                     val idx = o["index"]?.jsonPrimitive?.intOrNull ?: 0
                     val b = o["content_block"]?.jsonObject
@@ -212,13 +255,22 @@ object ToolProtocol {
                         else -> null
                     }
                 }
-                "message_delta" -> { o["delta"]?.jsonObject?.get("stop_reason")?.jsonPrimitive?.contentOrNull?.let { stop = it }; null }
+                "message_delta" -> {
+                    o["delta"]?.jsonObject?.get("stop_reason")?.jsonPrimitive?.contentOrNull?.let { stop = it }
+                    runCatching { o["usage"]?.jsonObject?.get("output_tokens")?.jsonPrimitive?.intOrNull }.getOrNull()?.let { usage.output = it }
+                    null
+                }
                 "error" -> throw LlmError(LlmError.Kind.Server, null, o["error"].toString().take(300))
                 else -> null
             }
         }
 
         fun calls(): List<ToolCall> = blocks.values.filter { it.name.isNotBlank() }.map { ToolCall(it.id, it.name, it.args.toString().ifBlank { "{}" }) }
+
+        override fun ready(): List<ToolCall> = done.filter { it !in emitted && blocks[it]?.name?.isNotBlank() == true }
+            .map { i -> emitted += i; blocks.getValue(i).let { ToolCall(it.id, it.name, it.args.toString().ifBlank { "{}" }) } }
+        override fun rest(): Pair<List<ToolCall>, String?> = blocks.entries.filter { it.key !in emitted && it.value.name.isNotBlank() }
+            .map { (i, p) -> emitted += i; ToolCall(p.id, p.name, p.args.toString().ifBlank { "{}" }) } to stop
     }
 
     // ---------------- Skema sederhana ----------------

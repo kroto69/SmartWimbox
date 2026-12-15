@@ -363,6 +363,8 @@ data class AgentMemoryEntity(
     /** example: ringkasan rencana (maksud, tool, komponen); lesson: teks pelajaran. */
     val content: String,
     val createdAt: Long,
+    /** T6: bahasa pertanyaan ("id" | "en"); contoh dengan bahasa sama diutamakan sebagai few-shot. */
+    @androidx.room.ColumnInfo(defaultValue = "") val lang: String = "",
 )
 
 @Dao
@@ -455,12 +457,12 @@ interface LogDao {
         ActionEventEntity::class, SafeActionEntity::class, ScriptEntity::class,
         LlmRequestEntity::class, AgentMemoryEntity::class,
     ],
-    version = 6,
+    version = 7,
     exportSchema = true,
     autoMigrations = [
         androidx.room.AutoMigration(from = 1, to = 2), androidx.room.AutoMigration(from = 2, to = 3),
         androidx.room.AutoMigration(from = 3, to = 4), androidx.room.AutoMigration(from = 4, to = 5),
-        androidx.room.AutoMigration(from = 5, to = 6),
+        androidx.room.AutoMigration(from = 5, to = 6), androidx.room.AutoMigration(from = 6, to = 7),
     ],
 )
 abstract class AppDb : RoomDatabase() {

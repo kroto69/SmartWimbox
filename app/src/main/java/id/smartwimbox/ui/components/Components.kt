@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.components
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.Canvas
@@ -56,8 +59,8 @@ import id.smartwimbox.ui.theme.text
 // - Data kosong saat streaming → kerangka; data kosong setelah selesai → teks "tidak ada data".
 
 private val verdictWords = mapOf(
-    Status.ok to "Sehat", Status.normal to "Sehat", Status.warn to "Waspada",
-    Status.crit to "Ada masalah", Status.off to "Tidak tersedia",
+    Status.ok to tr(R.string.s_sehat_fbdef), Status.normal to tr(R.string.s_sehat_fbdef), Status.warn to tr(R.string.s_waspada_1cd6c),
+    Status.crit to tr(R.string.s_ada_masalah_c668d), Status.off to tr(R.string.s_tidak_tersedia_fc2b9),
 )
 
 @Composable
@@ -71,9 +74,9 @@ internal fun EmptyOrSkeleton(empty: String) {
 internal fun RowScope.ReportButtons(req: ReportRequest) {
     val host = LocalSwHost.current
     if (LocalOpenUIIsStreaming.current) return
-    SwButton("Unduh", { host.exportReport(req, share = false) }, small = true)
+    SwButton(tr(R.string.s_unduh_bb7ab), { host.exportReport(req, share = false) }, small = true)
     Spacer(Modifier.width(8.dp))
-    SwButton("Bagikan", { host.exportReport(req, share = true) }, small = true)
+    SwButton(tr(R.string.s_bagikan_afec6), { host.exportReport(req, share = true) }, small = true)
 }
 
 /**
@@ -182,11 +185,11 @@ fun BriefCard(since: String, events: List<BriefEvent> = emptyList(), router: Str
     val c = Sw.c
     val host = LocalSwHost.current
     Module(
-        title = "Brief", heading = since, source = router.ifBlank { null }, modifier = modifier, contentPadding = false,
+        title = tr(R.string.s_brief_230e0), heading = since, source = router.ifBlank { null }, modifier = modifier, contentPadding = false,
         footer = if (events.isEmpty()) null else ({ ReportButtons(ReportRequest.Brief) }),
     ) {
         if (events.isEmpty()) {
-            Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton("Belum ada data sejak pengecekan terakhir.") }
+            Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton(tr(R.string.s_belum_ada_data_sejak_pengecekan_97707)) }
         }
         events.forEachIndexed { i, e ->
             if (i > 0) HRule()
@@ -221,7 +224,7 @@ fun BriefCard(since: String, events: List<BriefEvent> = emptyList(), router: Str
 fun StatGrid(title: String, items: List<Stat> = emptyList(), source: String = "", modifier: Modifier = Modifier) {
     val c = Sw.c
     Module(title = title, source = source, modifier = modifier, contentPadding = false) {
-        if (items.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton("Data belum tersedia.") }; return@Module }
+        if (items.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton(tr(R.string.s_data_belum_tersedia_58b09)) }; return@Module }
         SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
         items.take(6).chunked(3).forEachIndexed { r, chunk ->
             if (r > 0) HRule()
@@ -271,7 +274,7 @@ fun TrafficTable(
         title = title, source = source, modifier = modifier, contentPadding = false,
         footer = if (footer.isBlank()) null else ({ Text(footer, style = SwType.source, color = c.ink3) }),
     ) {
-        if (rows.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton("Tidak ada baris untuk ditampilkan.") }; return@Module }
+        if (rows.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton(tr(R.string.s_tidak_ada_baris_untuk_ditampilkan_a3316)) }; return@Module }
         SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
         rows.forEachIndexed { i, r ->
             if (i > 0) HRule()
@@ -314,11 +317,11 @@ fun TrafficTable(
                 val specs: List<Triple<String, SwIcon, () -> Unit>> = buildList {
                     actions.sortedBy { order.indexOf(it) }.forEach { a ->
                         add(Triple(
-                            when (a) { RowAction.detail -> "Detail"; RowAction.limit -> "Batasi"; RowAction.disconnect -> "Putus"; RowAction.diagnose -> "Diagnosa" },
+                            when (a) { RowAction.detail -> tr(R.string.s_detail_7c9a7); RowAction.limit -> tr(R.string.s_batasi_d376c); RowAction.disconnect -> tr(R.string.s_putus_9e2db); RowAction.diagnose -> tr(R.string.s_diagnosa_ee9d5) },
                             when (a) { RowAction.detail -> SwIcon.client; RowAction.limit -> SwIcon.gauge; RowAction.disconnect -> SwIcon.plug; RowAction.diagnose -> SwIcon.search },
                         ) { host.rowAction(a, r.name) })
                     }
-                    if (!host.dashboardMode) add(minOf(size, 2), Triple("Sematkan", SwIcon.pin) { host.pin("cek ${r.name}") })
+                    if (!host.dashboardMode) add(minOf(size, 2), Triple(tr(R.string.s_sematkan_6fb4b), SwIcon.pin) { host.pin("cek ${r.name}") })
                 }
                 Column(
                     Modifier.fillMaxWidth().background(c.paper).padding(horizontal = 12.dp, vertical = 4.dp),
@@ -328,7 +331,7 @@ fun TrafficTable(
                             rowSpecs.forEach { (label, icon, onClick) ->
                                 SwButton(
                                     label, onClick, Modifier.weight(1f), small = true, fill = true, icon = icon,
-                                    kind = when (label) { "Batasi" -> BtnKind.Ink; "Putus" -> BtnKind.Danger; else -> BtnKind.Default },
+                                    kind = when (label) { tr(R.string.s_batasi_d376c) -> BtnKind.Ink; tr(R.string.s_putus_9e2db) -> BtnKind.Danger; else -> BtnKind.Default },
                                 )
                             }
                             repeat(3 - rowSpecs.size) { Spacer(Modifier.weight(1f)) }
@@ -364,26 +367,26 @@ fun ClientDetailCard(
 ) {
     val c = Sw.c
     val host = LocalSwHost.current
-    Module(title = "Client", heading = name, source = if (online) "online" else "offline", tapeStatus = null, modifier = modifier,
+    Module(title = tr(R.string.s_client_1bdd7), heading = name, source = if (online) "online" else "offline", tapeStatus = null, modifier = modifier,
         footer = if (name.isBlank() || fields.isEmpty() || host.readOnly) null else ({
             Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                SwButton("Diagnosa", { host.rowAction(RowAction.diagnose, name) }, small = true)
-                if (online) SwButton("Batasi", { host.rowAction(RowAction.limit, name) }, small = true, kind = BtnKind.Ink)
+                SwButton(tr(R.string.s_diagnosa_ee9d5), { host.rowAction(RowAction.diagnose, name) }, small = true)
+                if (online) SwButton(tr(R.string.s_batasi_d376c), { host.rowAction(RowAction.limit, name) }, small = true, kind = BtnKind.Ink)
             }
         }),
     ) {
-        if (fields.isEmpty() && suggestions.isEmpty()) { EmptyOrSkeleton("Client tidak ditemukan."); return@Module }
+        if (fields.isEmpty() && suggestions.isEmpty()) { EmptyOrSkeleton(tr(R.string.s_client_tidak_ditemukan_9e96a)); return@Module }
         SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
         Row(Modifier.padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Led(status)
-            Text(if (online) "Online" else "Offline", style = SwType.title, color = c.text(status))
+            Text(if (online) tr(R.string.s_online_c3e83) else tr(R.string.s_offline_e01fa), style = SwType.title, color = c.text(status))
             if (profile.isNotBlank()) Tape(profile, line = true)
         }
         fields.forEach { KvRow(it.label, it.value, c.text(it.status)) }
         // Password hanya dibaca saat diminta (tombol Tampilkan), tidak pernah ada di props atau hasil tool.
         if (name.isNotBlank() && fields.any { it.label == "secret" && (it.value == "aktif" || it.value == "disabled") }) SecretPasswordRow(name)
         if (suggestions.isNotEmpty()) {
-            Text("Mungkin maksudmu:", style = SwType.small, color = c.ink2, modifier = Modifier.padding(top = 6.dp))
+            Text(tr(R.string.s_mungkin_maksudmu_29147), style = SwType.small, color = c.ink2, modifier = Modifier.padding(top = 6.dp))
             CmdRow(suggestions.map { "cek $it" }, { host.ask(it) })
         }
     }
@@ -407,18 +410,18 @@ fun DiagnosisChecklist(title: String, checks: List<Check> = emptyList(), summary
     var open by rememberSaveable { mutableStateOf<Int?>(null) }
     val (refreshing, startRefresh) = rememberRefreshing(checks)
     Module(
-        title = "Diagnosa", heading = title, source = source, modifier = modifier, contentPadding = false,
+        title = tr(R.string.s_diagnosa_ee9d5), heading = title, source = source, modifier = modifier, contentPadding = false,
         footer = if (checks.isEmpty()) null else ({
-            if (onRecheck != null) SwButton(if (refreshing) "Memuat…" else "Cek lagi", { startRefresh(); onRecheck() }, small = true, icon = SwIcon.refresh, loading = refreshing, enabled = !refreshing)
+            if (onRecheck != null) SwButton(if (refreshing) tr(R.string.s_memuat_4f4ae) else tr(R.string.s_cek_lagi_24a32), { startRefresh(); onRecheck() }, small = true, icon = SwIcon.refresh, loading = refreshing, enabled = !refreshing)
             ReportButtons(ReportRequest.Diagnosis(title))
         }),
     ) {
-        if (checks.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton("Belum ada hasil cek.") }; return@Module }
+        if (checks.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton(tr(R.string.s_belum_ada_hasil_cek_a193c)) }; return@Module }
         SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
         checks.forEachIndexed { i, ck ->
             if (i > 0) HRule()
             val expandable = ck.evidence.isNotBlank() || ck.detail.length > 90
-            Row(Modifier.fillMaxWidth().then(if (expandable) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = "Bukti") { open = if (open == i) null else i } else Modifier)
+            Row(Modifier.fillMaxWidth().then(if (expandable) Modifier.clickable(role = androidx.compose.ui.semantics.Role.Button, onClickLabel = tr(R.string.s_bukti_d2276)) { open = if (open == i) null else i } else Modifier)
                 .padding(horizontal = 12.dp, vertical = 10.dp), verticalAlignment = Alignment.Top) {
                 Text("${i + 1}".padStart(2, '0'), style = SwType.monoSmall, color = c.ink3, modifier = Modifier.width(22.dp).padding(top = 2.dp))
                 Spacer(Modifier.width(10.dp))
@@ -431,11 +434,11 @@ fun DiagnosisChecklist(title: String, checks: List<Check> = emptyList(), summary
                         maxLines = if (open == i) Int.MAX_VALUE else 2, overflow = TextOverflow.Ellipsis)
                     if (open == i && ck.evidence.isNotBlank()) Text(ck.evidence, style = SwType.monoSmall, color = c.ink2,
                         modifier = Modifier.padding(top = 6.dp).fillMaxWidth().clip(SwShapes.chip).background(c.paper).padding(8.dp))
-                    else if (expandable) Text("Ketuk untuk bukti", style = SwType.monoSmall, color = c.ink3, modifier = Modifier.padding(top = 2.dp))
+                    else if (expandable) Text(tr(R.string.s_ketuk_untuk_bukti_4348d), style = SwType.monoSmall, color = c.ink3, modifier = Modifier.padding(top = 2.dp))
                 }
                 if (ck.fixAction.isNotBlank() && !host.readOnly) {
                     Spacer(Modifier.width(8.dp))
-                    SwButton(ck.fixLabel.ifBlank { "Perbaiki" }, { host.fix(ck.fixAction, ck.target) }, small = true, kind = BtnKind.Ink)
+                    SwButton(ck.fixLabel.ifBlank { tr(R.string.s_perbaiki_74280) }, { host.fix(ck.fixAction, ck.target) }, small = true, kind = BtnKind.Ink)
                 }
             }
         }
@@ -460,8 +463,8 @@ fun DiagnosisChecklist(title: String, checks: List<Check> = emptyList(), summary
 @Composable
 fun LatencyCard(title: String, rows: List<LatencyRow> = emptyList(), source: String = "", modifier: Modifier = Modifier) {
     val c = Sw.c
-    Module(title = "Ping", heading = title, source = source, modifier = modifier, contentPadding = false) {
-        if (rows.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton("Belum ada hasil ping.") }; return@Module }
+    Module(title = tr(R.string.s_ping_6b68e), heading = title, source = source, modifier = modifier, contentPadding = false) {
+        if (rows.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton(tr(R.string.s_belum_ada_hasil_ping_b02c8)) }; return@Module }
         SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
         rows.forEachIndexed { i, r ->
             if (i > 0) HRule()
@@ -471,7 +474,7 @@ fun LatencyCard(title: String, rows: List<LatencyRow> = emptyList(), source: Str
                         Led(r.status)
                         Text(r.target, style = SwType.mono, color = c.ink)
                     }
-                    Text("loss ${r.lossPct}%", style = SwType.source, color = if (r.lossPct > 0) c.text(r.status) else c.ink3)
+                    Text(tr(R.string.s_loss_64ec0, r.lossPct), style = SwType.source, color = if (r.lossPct > 0) c.text(r.status) else c.ink3)
                 }
                 if (r.points.size >= 2) Sparkline(r.points.map { it.toDouble() }, Modifier.width(80.dp).height(30.dp).padding(horizontal = 8.dp))
                 BigValue(r.rttText, "ms", r.status, mid = true)
@@ -492,8 +495,8 @@ fun LatencyCard(title: String, rows: List<LatencyRow> = emptyList(), source: Str
 @Composable
 fun HostStatusList(title: String, rows: List<HostRow> = emptyList(), source: String = "", modifier: Modifier = Modifier) {
     val c = Sw.c
-    Module(title = "Netwatch", heading = title, source = source, modifier = modifier, contentPadding = false) {
-        if (rows.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton("Tidak ada host netwatch.") }; return@Module }
+    Module(title = tr(R.string.s_netwatch_36794), heading = title, source = source, modifier = modifier, contentPadding = false) {
+        if (rows.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton(tr(R.string.s_tidak_ada_host_netwatch_9a2ed)) }; return@Module }
         SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
         rows.forEachIndexed { i, r ->
             if (i > 0) HRule()
@@ -529,7 +532,7 @@ fun LogInsight(title: String, groups: List<LogGroup> = emptyList(), summary: Str
         title = "Log", heading = title, source = source, modifier = modifier, contentPadding = false,
         footer = if (groups.isEmpty()) null else ({ ReportButtons(ReportRequest.LogInsight(title)) }),
     ) {
-        if (groups.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton("Tidak ada pola log yang menonjol.") } }
+        if (groups.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton(tr(R.string.s_tidak_ada_pola_log_yang_e8149)) } }
         else SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
         groups.forEachIndexed { i, g ->
             if (i > 0) HRule()
@@ -574,7 +577,7 @@ fun LogInsight(title: String, groups: List<LogGroup> = emptyList(), summary: Str
 fun LogTail(title: String, lines: List<LogLine> = emptyList(), source: String = "", modifier: Modifier = Modifier) {
     val c = Sw.c
     Module(title = "Log", heading = title, source = source, modifier = modifier, contentPadding = false) {
-        if (lines.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton("Tidak ada log yang cocok.") }; return@Module }
+        if (lines.isEmpty()) { Box(Modifier.padding(horizontal = 12.dp)) { EmptyOrSkeleton(tr(R.string.s_tidak_ada_log_yang_cocok_7ac89)) }; return@Module }
         SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
         lines.forEachIndexed { i, l ->
             if (i > 0) HRule()
@@ -605,8 +608,8 @@ fun LogTail(title: String, lines: List<LogLine> = emptyList(), source: String = 
 fun TrendChart(title: String, unit: String = "", points: List<Point> = emptyList(), threshold: Double? = null, modifier: Modifier = Modifier) {
     val c = Sw.c
     val pts = points.takeLast(120)
-    Module(title = "Tren", heading = title, source = unit.ifBlank { null }, modifier = modifier) {
-        if (pts.size < 2) { EmptyOrSkeleton("Belum cukup data untuk grafik. Riwayat terkumpul saat layar dibuka atau monitor berjalan."); return@Module }
+    Module(title = tr(R.string.s_tren_16297), heading = title, source = unit.ifBlank { null }, modifier = modifier) {
+        if (pts.size < 2) { EmptyOrSkeleton(tr(R.string.s_belum_cukup_data_untuk_grafik_a9d83)); return@Module }
         SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
         val max = maxOf(pts.maxOf { it.v }, threshold ?: 0.0).coerceAtLeast(1e-9)
         val last = pts.last().v
@@ -655,15 +658,15 @@ fun MonitorCard(runId: String, title: String = "", progressPct: Int = 0, remaini
     val c = Sw.c
     val host = LocalSwHost.current
     if (runId.isBlank()) {
-        Module(title = "Pantau", heading = "Tidak ada monitor berjalan", modifier = modifier) {
-            Text("Minta \"pantau trafik 1 jam\" untuk memulai.", style = SwType.small, color = c.ink2, modifier = Modifier.padding(vertical = 8.dp))
+        Module(title = tr(R.string.s_pantau_b74f5), heading = tr(R.string.s_tidak_ada_monitor_berjalan_351be), modifier = modifier) {
+            Text(tr(R.string.s_minta_pantau_trafik_1_jam_b31fc), style = SwType.small, color = c.ink2, modifier = Modifier.padding(vertical = 8.dp))
         }
         return
     }
     Module(
-        title = "Pantau", heading = title, source = remainingText, modifier = modifier,
+        title = tr(R.string.s_pantau_b74f5), heading = title, source = remainingText, modifier = modifier,
         footer = {
-            SwButton("Hentikan", { host.stopMonitor(runId) }, small = true, kind = BtnKind.Danger)
+            SwButton(tr(R.string.s_hentikan_90f95), { host.stopMonitor(runId) }, small = true, kind = BtnKind.Danger)
             Spacer(Modifier.weight(1f))
             ReportButtons(ReportRequest.Monitor(runId))
         },
@@ -673,7 +676,7 @@ fun MonitorCard(runId: String, title: String = "", progressPct: Int = 0, remaini
             SegmentMeter(progressPct, Status.normal, Modifier.weight(1f), big = true)
             Text("$progressPct%", style = SwType.mono, color = c.ink)
         }
-        Text("berjalan di latar", style = SwType.source, color = c.ink3)
+        Text(tr(R.string.s_berjalan_di_latar_42fd1), style = SwType.source, color = c.ink3)
         if (metrics.isNotEmpty()) {
             Row(Modifier.fillMaxWidth().padding(bottom = 6.dp), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 metrics.take(3).forEach { m -> Column(Modifier.weight(1f)) { Lbl(m.label); BigValue(m.value, m.unit, m.status, mid = true) } }
@@ -707,10 +710,10 @@ fun MonitorReport(
     val c = Sw.c
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Module(
-            title = "Laporan", heading = title, source = period,
+            title = tr(R.string.s_laporan_4ea25), heading = title, source = period,
             footer = if (highlights.isEmpty() && stats.isEmpty()) null else ({ ReportButtons(ReportRequest.Monitor(runId)) }),
         ) {
-            if (highlights.isEmpty() && stats.isEmpty()) { EmptyOrSkeleton("Laporan belum tersedia."); return@Module }
+            if (highlights.isEmpty() && stats.isEmpty()) { EmptyOrSkeleton(tr(R.string.s_laporan_belum_tersedia_b43a0)); return@Module }
             SideEffect { id.smartwimbox.util.UiPerf.dataShown() }
             highlights.forEach { h ->
                 Row(Modifier.padding(vertical = 4.dp), verticalAlignment = Alignment.Top) {
@@ -719,8 +722,8 @@ fun MonitorReport(
                 }
             }
         }
-        if (stats.isNotEmpty()) StatGrid("Angka", stats, runId.takeLast(6))
-        if (topClients.isNotEmpty()) TrafficTable("Teratas", topClients, "", listOf(RowAction.detail, RowAction.diagnose))
+        if (stats.isNotEmpty()) StatGrid(tr(R.string.s_angka_35596), stats, runId.takeLast(6))
+        if (topClients.isNotEmpty()) TrafficTable(tr(R.string.s_teratas_8153d), topClients, "", listOf(RowAction.detail, RowAction.diagnose))
     }
 }
 
@@ -738,23 +741,23 @@ fun ActionProposal(plan: ProposalInfo, onApply: OpenUIActionPlan? = null, modifi
     val host = LocalSwHost.current
     val streaming = LocalOpenUIIsStreaming.current
     if (plan.proposalId.isBlank() && plan.error.isBlank()) {
-        Module(title = "Usulan", heading = "Menyusun usulan…", modifier = modifier) { SkeletonRows(3) }
+        Module(title = tr(R.string.s_usulan_149ff), heading = tr(R.string.s_menyusun_usulan_bb6db), modifier = modifier) { SkeletonRows(3) }
         return
     }
     if (!plan.ok) {
-        Module(title = "Usulan", heading = plan.title.ifBlank { "Tidak bisa diusulkan" }, tapeStatus = Status.crit, modifier = modifier) {
-            ResultBox(Status.crit, "Usulan ditolak", plan.error, Modifier.padding(vertical = 8.dp))
+        Module(title = tr(R.string.s_usulan_149ff), heading = plan.title.ifBlank { tr(R.string.s_tidak_bisa_diusulkan_1a703) }, tapeStatus = Status.crit, modifier = modifier) {
+            ResultBox(Status.crit, tr(R.string.s_usulan_ditolak_bb18e), plan.error, Modifier.padding(vertical = 8.dp))
         }
         return
     }
     Module(
-        title = "Usulan", heading = plan.title, source = if (plan.reversible) "bisa dibatalkan" else "tidak bisa dibatalkan",
+        title = tr(R.string.s_usulan_149ff), heading = plan.title, source = if (plan.reversible) tr(R.string.s_bisa_dibatalkan_a2ad5) else tr(R.string.s_tidak_bisa_dibatalkan_5549b),
         tapeStatus = null, modifier = modifier,
-        footer = if (host.readOnly) ({ Text("Router dalam mode hanya baca.", style = SwType.small, color = c.ink2) }) else ({
-            SwButton("Batal", { host.discard() }, small = true)
+        footer = if (host.readOnly) ({ Text(tr(R.string.s_router_dalam_mode_hanya_baca_1858f), style = SwType.small, color = c.ink2) }) else ({
+            SwButton(tr(R.string.s_batal_14335), { host.discard() }, small = true)
             Spacer(Modifier.weight(1f))
             SwButton(
-                "Tinjau & terapkan",
+                tr(R.string.s_tinjau_terapkan_f7aff),
                 { if (onApply != null) onApply.invoke() else host.applyProposal(plan.proposalId) },
                 kind = BtnKind.Primary, small = true, enabled = !streaming,
             )
@@ -786,10 +789,10 @@ fun ActionResult(actionId: String, ok: Boolean = false, message: String = "", un
     val host = LocalSwHost.current
     val st = if (ok) Status.ok else Status.crit
     Module(
-        title = if (ok) "Berhasil" else "Gagal", tapeStatus = st, source = actionId.takeLast(6), modifier = modifier,
-        footer = if (undoAvailable && ok && !host.readOnly) ({ SwButton("Batalkan", { host.undo(actionId) }, small = true); Spacer(Modifier.weight(1f)) }) else null,
+        title = if (ok) tr(R.string.s_berhasil_be55d) else tr(R.string.s_gagal_224bc), tapeStatus = st, source = actionId.takeLast(6), modifier = modifier,
+        footer = if (undoAvailable && ok && !host.readOnly) ({ SwButton(tr(R.string.s_batalkan_dbe47), { host.undo(actionId) }, small = true); Spacer(Modifier.weight(1f)) }) else null,
     ) {
-        ResultBox(st, message.ifBlank { if (ok) "Perubahan diterapkan." else "Perubahan gagal." }, null, Modifier.padding(vertical = 8.dp))
+        ResultBox(st, message.ifBlank { if (ok) tr(R.string.s_perubahan_diterapkan_e154e) else tr(R.string.s_perubahan_gagal_287ef) }, null, Modifier.padding(vertical = 8.dp))
         if (command.isNotBlank()) CodeBlock(command, Modifier.padding(bottom = 8.dp))
     }
 }
@@ -810,15 +813,15 @@ fun DashboardPreview(title: String, children: OpenUIChildren, modifier: Modifier
     Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (!host.dashboardMode) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Tape("Pratinjau", accent = true)
+                Tape(tr(R.string.s_pratinjau_b062b), accent = true)
                 Text(title, style = SwType.title, color = c.ink, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
         children()
         if (!host.dashboardMode) {
             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                SwButton("Buang", { host.discard() }, Modifier.weight(1f))
-                SwButton("Simpan ke Pantau", { host.saveDashboard(title) }, Modifier.weight(1f), kind = BtnKind.Primary, enabled = !streaming)
+                SwButton(tr(R.string.s_buang_e5b13), { host.discard() }, Modifier.weight(1f))
+                SwButton(tr(R.string.s_simpan_ke_pantau_14dfa), { host.saveDashboard(title) }, Modifier.weight(1f), kind = BtnKind.Primary, enabled = !streaming)
             }
         }
     }
@@ -898,5 +901,5 @@ fun Histogram(values: List<Int>, status: Status, modifier: Modifier = Modifier) 
 }
 
 internal fun fmtNum(v: Double): String =
-    if (v >= 100 || v == Math.floor(v)) String.format(java.util.Locale.forLanguageTag("id-ID"), "%,.0f", v)
-    else String.format(java.util.Locale.forLanguageTag("id-ID"), "%,.1f", v)
+    if (v >= 100 || v == Math.floor(v)) String.format(id.smartwimbox.domain.Fmt.ID, "%,.0f", v)
+    else String.format(id.smartwimbox.domain.Fmt.ID, "%,.1f", v)

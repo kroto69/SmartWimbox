@@ -1,5 +1,8 @@
 package id.smartwimbox.ui.screens
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -28,6 +31,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -75,26 +80,30 @@ fun LoginScreen(vm: AppViewModel) {
             SwLogo()
             Column(Modifier.weight(1f)) {
                 Text("SmartWimbox", style = SwType.routerName, color = c.ink)
-                Text("Pilih router untuk masuk", style = SwType.small, color = c.ink3)
+                Text(tr(R.string.s_pilih_router_untuk_masuk_b5837), style = SwType.small, color = c.ink3)
             }
+            // T6: bahasa bisa diganti sebelum masuk (satu ketukan: ID ↔ EN).
+            val isId = id.smartwimbox.i18n.L10n.isIndonesian
+            SwButton(if (isId) "EN" else "ID", { vm.setAppLang(if (isId) "en" else "id") }, small = true,
+                modifier = Modifier.semantics { contentDescription = tr(R.string.s_lang_change) })
         }
         HRule(strong = true)
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 14.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Module("Router", source = "${routers.size} tersimpan", contentPadding = false, icon = SwIcon.router) {
+            Module(tr(R.string.s_router_6dcf1), source = "${routers.size} tersimpan", contentPadding = false, icon = SwIcon.router) {
                 if (routers.isEmpty()) {
                     Text(
-                        "Belum ada router. Tambah router pertama: isi host, user, dan sandi, lalu Tes koneksi.",
+                        tr(R.string.s_belum_ada_router_tambah_router_51243),
                         style = SwType.body, color = c.ink2, modifier = Modifier.padding(12.dp),
                     )
                 }
                 RouterLoginList(vm, routers, onMenu = { menuFor = it })
             }
-            SwButton("Tambah router", { form = null; formOpen = true }, Modifier.fillMaxWidth(), kind = BtnKind.Primary, icon = SwIcon.plus, fill = true)
+            SwButton(tr(R.string.s_tambah_router_c00b3), { form = null; formOpen = true }, Modifier.fillMaxWidth(), kind = BtnKind.Primary, icon = SwIcon.plus, fill = true)
             Text(
-                "Tahan baris router untuk Ubah, Tes, Favorit, atau Hapus. Gunakan hanya pada router milikmu atau yang kamu berwenang kelola.",
+                tr(R.string.s_tahan_baris_router_untuk_ubah_50a5c),
                 style = SwType.small, color = c.ink3,
             )
             Spacer(Modifier.height(24.dp).navigationBarsPadding())
@@ -128,7 +137,7 @@ fun RouterLoginList(vm: AppViewModel, routers: List<RouterEntity>, compact: Bool
         }
         Row(
             Modifier.fillMaxWidth().heightIn(min = 64.dp)
-                .combinedClickable(role = Role.Button, onClickLabel = "Masuk ke ${r.name}", onLongClickLabel = "Menu ${r.name}", onLongClick = { onMenu(r) }) { vm.loginTo(r) },
+                .combinedClickable(role = Role.Button, onClickLabel = tr(R.string.s_masuk_ke_c72dc, r.name), onLongClickLabel = tr(R.string.s_menu_e2869, r.name), onLongClick = { onMenu(r) }) { vm.loginTo(r) },
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val isLast = r.id == (lastId ?: active?.id)
@@ -150,7 +159,7 @@ fun RouterLoginList(vm: AppViewModel, routers: List<RouterEntity>, compact: Bool
                     if (!compact) Text(
                         listOfNotNull(
                             r.lastSessionMode?.let { if (it.contains("MD5", true) || it.startsWith("legacy", true)) "MD5" else "ECSRP5" },
-                            r.lastConnectedAt?.let { "terakhir ${Fmt.ago(it)}" } ?: "belum pernah masuk",
+                            r.lastConnectedAt?.let { "terakhir ${Fmt.ago(it)}" } ?: tr(R.string.s_belum_pernah_masuk_50520),
                         ).joinToString(" · "),
                         style = SwType.monoSmall, color = c.ink3, maxLines = 1,
                     )
@@ -176,14 +185,14 @@ private fun LoginProgress(vm: AppViewModel, r: RouterEntity, ui: LoginUi) {
                 i == ui.step && ui.running -> StepState.Running
                 else -> StepState.Idle
             }
-            StepRow(s.label, st, if (i == 1 && st == StepState.Running) "EC-SRP5, lalu MD5 bila router lama" else null, null)
+            StepRow(s.label, st, if (i == 1 && st == StepState.Running) tr(R.string.s_ec_srp5_lalu_md5_bila_8b75e) else null, null)
         }
-        ui.error?.let { ResultBox(Status.crit, "Belum masuk", it, Modifier.padding(top = 6.dp)) }
+        ui.error?.let { ResultBox(Status.crit, tr(R.string.s_belum_masuk_4a1ce), it, Modifier.padding(top = 6.dp)) }
         Row(Modifier.padding(vertical = 6.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            if (ui.running && ui.error == null) SwButton("Batal", { vm.cancelLogin() }, small = true)
+            if (ui.running && ui.error == null) SwButton(tr(R.string.s_batal_14335), { vm.cancelLogin() }, small = true)
             else {
-                SwButton("Coba lagi", { vm.loginTo(r) }, small = true, kind = BtnKind.Primary, icon = SwIcon.refresh)
-                SwButton("Tutup", { vm.cancelLogin() }, small = true)
+                SwButton(tr(R.string.s_coba_lagi_3a4d2), { vm.loginTo(r) }, small = true, kind = BtnKind.Primary, icon = SwIcon.refresh)
+                SwButton(tr(R.string.s_tutup_06cde), { vm.cancelLogin() }, small = true)
             }
         }
     }
@@ -198,19 +207,19 @@ private fun PasswordPrompt(vm: AppViewModel) {
     val ui = login?.takeIf { it.needPassword } ?: return
     val r = routers.firstOrNull { it.id == ui.routerId } ?: return
     var pass by remember(ui.routerId) { mutableStateOf("") }
-    SwSheet("Sandi ${r.name}", { vm.cancelLogin() }, footer = {
+    SwSheet(tr(R.string.s_sandi_69d60, r.name), { vm.cancelLogin() }, footer = {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            SwButton("Batal", { vm.cancelLogin() }, Modifier.weight(1f))
-            SwButton("Masuk", { vm.loginTo(r, pass) }, Modifier.weight(1f), kind = BtnKind.Primary, enabled = pass.isNotEmpty())
+            SwButton(tr(R.string.s_batal_14335), { vm.cancelLogin() }, Modifier.weight(1f))
+            SwButton(tr(R.string.s_masuk_f2dd3), { vm.loginTo(r, pass) }, Modifier.weight(1f), kind = BtnKind.Primary, enabled = pass.isNotEmpty())
         }
     }) {
         Text("${r.username}@${r.host}:${r.port}", style = SwType.mono, color = c.ink2)
-        SwField("Sandi", pass, { pass = it }, password = true)
+        SwField(tr(R.string.s_sandi_afe49), pass, { pass = it }, password = true)
         Text(
-            if (r.rememberPassword) "Sandi disimpan terenkripsi di HP (Keystore)." else "\"Ingat sandi\" mati: sandi hanya dipakai selama app terbuka dan tidak disimpan.",
+            if (r.rememberPassword) tr(R.string.s_sandi_disimpan_terenkripsi_di_hp_0f189) else tr(R.string.s_ingat_sandi_mati_sandi_hanya_00fff),
             style = SwType.small, color = c.ink3,
         )
-        ui.error?.let { ResultBox(Status.crit, "Belum masuk", it, Modifier.padding(top = 6.dp)) }
+        ui.error?.let { ResultBox(Status.crit, tr(R.string.s_belum_masuk_4a1ce), it, Modifier.padding(top = 6.dp)) }
         Spacer(Modifier.height(8.dp))
     }
 }
@@ -218,10 +227,10 @@ private fun PasswordPrompt(vm: AppViewModel) {
 @Composable
 fun RouterMenuSheet(vm: AppViewModel, r: RouterEntity, onEdit: () -> Unit, onClose: () -> Unit) {
     SwSheet(r.name, onClose) {
-        SwButton("Masuk", { vm.loginTo(r); onClose() }, Modifier.fillMaxWidth(), kind = BtnKind.Primary)
-        SwButton("Ubah / Tes koneksi", { onEdit(); onClose() }, Modifier.fillMaxWidth())
-        SwButton(if (r.favorite) "Hapus dari favorit" else "Jadikan favorit", { vm.toggleFavorite(r); onClose() }, Modifier.fillMaxWidth())
-        SwButton("Hapus", { vm.deleteRouter(r); onClose() }, Modifier.fillMaxWidth(), kind = BtnKind.Danger)
+        SwButton(tr(R.string.s_masuk_f2dd3), { vm.loginTo(r); onClose() }, Modifier.fillMaxWidth(), kind = BtnKind.Primary)
+        SwButton(tr(R.string.s_ubah_tes_koneksi_bb15d), { onEdit(); onClose() }, Modifier.fillMaxWidth())
+        SwButton(if (r.favorite) tr(R.string.s_hapus_dari_favorit_752b0) else tr(R.string.s_jadikan_favorit_784ab), { vm.toggleFavorite(r); onClose() }, Modifier.fillMaxWidth())
+        SwButton(tr(R.string.s_hapus_9d053), { vm.deleteRouter(r); onClose() }, Modifier.fillMaxWidth(), kind = BtnKind.Danger)
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -230,15 +239,15 @@ fun RouterMenuSheet(vm: AppViewModel, r: RouterEntity, onEdit: () -> Unit, onClo
 @Composable
 fun LockScreen(vm: AppViewModel) {
     val c = Sw.c
-    fun ask() = vm.requestAuth("Buka SmartWimbox", "Biometrik atau PIN perangkat") { res ->
+    fun ask() = vm.requestAuth(tr(R.string.s_buka_smartwimbox_57bcd), tr(R.string.s_biometrik_atau_pin_perangkat_e8bb5)) { res ->
         if (res == DeviceAuthResult.Ok || res == DeviceAuthResult.NotSecure) vm.unlocked()
     }
     LaunchedEffect(Unit) { ask() }
     Column(Modifier.fillMaxSize().background(c.paper).statusBarsPadding().padding(24.dp), verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
         SwLogo()
         Spacer(Modifier.height(12.dp))
-        Text("SmartWimbox terkunci", style = SwType.routerName, color = c.ink)
+        Text(tr(R.string.s_smartwimbox_terkunci_60129), style = SwType.routerName, color = c.ink)
         Spacer(Modifier.height(16.dp))
-        SwButton("Buka kunci", { ask() }, kind = BtnKind.Primary)
+        SwButton(tr(R.string.s_buka_kunci_2eeaa), { ask() }, kind = BtnKind.Primary)
     }
 }

@@ -1,5 +1,8 @@
 package id.smartwimbox.domain.report
 
+import id.smartwimbox.R
+import id.smartwimbox.i18n.tr
+
 import id.smartwimbox.AppGraph
 import id.smartwimbox.data.db.RouterEntity
 import id.smartwimbox.data.llm.LlmEvent
@@ -37,7 +40,7 @@ class ReportService(private val g: AppGraph) {
     }
 
     private suspend fun router(id: String?): RouterEntity =
-        (id?.let { g.db.routers().get(it) } ?: g.activeRouter()) ?: throw NoData("Belum ada router.")
+        (id?.let { g.db.routers().get(it) } ?: g.activeRouter()) ?: throw NoData(tr(R.string.s_belum_ada_router_acb9f))
 
     private fun stat(s: Stat) = ReportStat(s.label, s.value, s.unit, s.status)
 
@@ -53,7 +56,7 @@ class ReportService(private val g: AppGraph) {
     private suspend fun monitor(runId: String): Pair<ReportDoc, String> {
         val run = (if (runId.isNotBlank()) g.db.monitor().run(runId) else null)
             ?: router(null).let { r -> g.db.monitor().running(r.id) ?: g.db.monitor().reports(r.id, 1).firstOrNull() }
-            ?: throw NoData("Belum ada data pantauan.")
+            ?: throw NoData(tr(R.string.s_belum_ada_data_pantauan_26bb5))
         val r = router(run.routerId)
         val samples = g.db.monitor().samples(run.id)
         val rep: Report = run.reportJson?.let { runCatching { g.json.decodeFromString(Report.serializer(), it) }.getOrNull() }
@@ -66,14 +69,14 @@ class ReportService(private val g: AppGraph) {
             samples.none { it.ok } -> Status.off
             else -> Status.ok
         }
-        val verdict = (if (running) "Pantauan masih berjalan. " else "") + when (st) {
-            Status.ok -> "Tidak ada masalah selama pantauan."
-            Status.off -> "Belum ada sampel yang berhasil."
+        val verdict = (if (running) tr(R.string.s_pantauan_masih_berjalan_55850) else "") + when (st) {
+            Status.ok -> tr(R.string.s_tidak_ada_masalah_selama_pantauan_a4e76)
+            Status.off -> tr(R.string.s_belum_ada_sampel_yang_berhasil_41943)
             else -> info.highlights.firstOrNull { "putus" in it || "CPU" in it || "bolong" in it } ?: "Ada yang perlu diperhatikan."
         }
         val sampleTable = ReportTable(
-            "Sampel (${samples.size})",
-            listOf("Waktu", "CPU", "WAN ↓", "WAN ↑", "Online"),
+            tr(R.string.s_sampel_6e793, samples.size),
+            listOf(tr(R.string.s_waktu_d546c), "CPU", tr(R.string.s_wan_cd2b0), tr(R.string.s_wan_84a5a), tr(R.string.s_online_c3e83)),
             samples.map { s ->
                 listOf(ReportText.short(s.t, zone), s.cpu?.let { "$it%" } ?: "–", s.wanRx?.let { Fmt.bps(it) } ?: "–", s.wanTx?.let { Fmt.bps(it) } ?: "–", s.pppActive?.let { Fmt.int(it) } ?: "–")
             },
@@ -81,8 +84,8 @@ class ReportService(private val g: AppGraph) {
             monoCols = setOf(0, 1, 2, 3, 4),
         )
         val tables = buildList {
-            if (rep.topFlapping.isNotEmpty()) add(ReportTable("Paling sering putus", listOf("Client", "Putus"), rep.topFlapping.map { listOf(it.name, "${it.count}×") }, rep.topFlapping.map { if (it.count >= 5) Status.warn else Status.normal }, setOf(1)))
-            if (rep.topTraffic.isNotEmpty()) add(ReportTable("Trafik puncak per client", listOf("Client", "Download puncak"), rep.topTraffic.map { listOf(it.name, Fmt.bps(it.downBps)) }, monoCols = setOf(1)))
+            if (rep.topFlapping.isNotEmpty()) add(ReportTable(tr(R.string.s_paling_sering_putus_3f501), listOf(tr(R.string.s_client_1bdd7), tr(R.string.s_putus_9e2db)), rep.topFlapping.map { listOf(it.name, "${it.count}×") }, rep.topFlapping.map { if (it.count >= 5) Status.warn else Status.normal }, setOf(1)))
+            if (rep.topTraffic.isNotEmpty()) add(ReportTable(tr(R.string.s_trafik_puncak_per_client_164de), listOf(tr(R.string.s_client_1bdd7), tr(R.string.s_download_puncak_08f5b)), rep.topTraffic.map { listOf(it.name, Fmt.bps(it.downBps)) }, monoCols = setOf(1)))
             add(sampleTable)
             logPatterns(r.id, run.startedAt, rep.endedAt)?.let(::add)
             changes(r.id, run.startedAt, rep.endedAt)?.let(::add)
@@ -92,12 +95,12 @@ class ReportService(private val g: AppGraph) {
             samples.map { s -> listOf(Fmt.iso(s.t), if (s.ok) "1" else "0", s.cpu?.toString() ?: "", s.wanRx?.toString() ?: "", s.wanTx?.toString() ?: "", s.pppActive?.toString() ?: "") },
         )
         return ReportDoc(
-            ReportKind.monitor, run.title.ifBlank { "Laporan pantauan" }, r.name, r.lastVersion,
+            ReportKind.monitor, run.title.ifBlank { tr(R.string.s_laporan_pantauan_9364a) }, r.name, r.lastVersion,
             "${ReportText.full(run.startedAt, zone)} – ${ReportText.full(rep.endedAt, zone)}" + if (running) " (berjalan)" else "",
             System.currentTimeMillis(), samples.lastOrNull { it.ok }?.t, zone,
             ReportLine(st, verdict), info.stats.map(::stat), info.highlights.map { ReportLine(Status.normal, it) },
             tables, csv,
-            note = "Interval sampel ${run.intervalSec} dtk. Sampel gagal (router tak terjangkau) dihitung sebagai celah, bukan nol.",
+            note = tr(R.string.s_interval_sampel_dtk_sampel_gagal_d33b0, run.intervalSec),
         ) to r.id
     }
 
@@ -106,7 +109,7 @@ class ReportService(private val g: AppGraph) {
         val rows = g.db.logs().since(routerId, from).filter { it.time <= to }.map { id.smartwimbox.domain.logs.LogRow(it.time, it.topics, it.message) }
         if (rows.isEmpty()) return null
         val cl = id.smartwimbox.domain.logs.LogAnalyzer.clusters(rows, from, to).take(8)
-        return ReportTable("Pola log (${Fmt.int(rows.size.toLong())} baris)", listOf("Pola", "Jumlah", "Terakhir"),
+        return ReportTable(tr(R.string.s_pola_log_baris_3823f, Fmt.int(rows.size.toLong())), listOf(tr(R.string.s_pola_0ae02), tr(R.string.s_jumlah_755c9), tr(R.string.s_terakhir_298b5)),
             cl.map { listOf(it.template, Fmt.int(it.count.toLong()), ReportText.short(it.last, zone)) }, monoCols = setOf(1, 2))
     }
 
@@ -126,16 +129,16 @@ class ReportService(private val g: AppGraph) {
         val st = worst(b.events.map { it.status })
         val fetched = listOfNotNull(g.db.metrics().latestT(r.id), g.db.logs().latest(r.id), r.lastSeenAt).maxOrNull()
         val table = ReportTable(
-            "Kejadian", listOf("Jam", "Kejadian", "Tindak lanjut"),
+            tr(R.string.s_kejadian_8d274), listOf("Jam", tr(R.string.s_kejadian_8d274), tr(R.string.s_tindak_lanjut_0f846)),
             b.events.map { listOf(it.time, it.text, it.action) }, b.events.map { it.status }, setOf(0),
         )
         return ReportDoc(
-            ReportKind.brief, "Sejak terakhir dibuka", r.name, r.lastVersion,
+            ReportKind.brief, tr(R.string.s_sejak_terakhir_dibuka_ef62d), r.name, r.lastVersion,
             "${ReportText.full(since, zone)} – ${ReportText.full(now, zone)}", now, fetched, zone,
-            ReportLine(st, b.events.firstOrNull()?.text ?: "Tidak ada kejadian tercatat."), emptyList(),
+            ReportLine(st, b.events.firstOrNull()?.text ?: tr(R.string.s_tidak_ada_kejadian_tercatat_f6cb4)), emptyList(),
             b.events.map { ReportLine(it.status, "${it.time} · ${it.text}") }, listOf(table),
             table.copy(title = "kejadian", columns = listOf("jam", "kejadian", "tindak_lanjut")),
-            note = "Disusun dari metrik dan log yang tersimpan di HP. Log yang belum diambil dari router tidak tercakup.",
+            note = tr(R.string.s_disusun_dari_metrik_dan_log_44672),
         ) to r.id
     }
 
@@ -143,20 +146,20 @@ class ReportService(private val g: AppGraph) {
 
     private suspend fun diagnosis(title: String): Pair<ReportDoc, String> {
         val rec = g.tools.recentDiagnosis[title]
-            ?: throw NoData("Hasil diagnosa ini tidak berasal dari pemeriksaan app. Jalankan diagnosa lagi, lalu unduh.")
+            ?: throw NoData(tr(R.string.s_hasil_diagnosa_ini_tidak_berasal_d179b))
         val r = router(rec.routerId)
         val d = rec.value
         val table = ReportTable(
-            "Pemeriksaan", listOf("Langkah", "Hasil"),
+            tr(R.string.s_pemeriksaan_ca340), listOf(tr(R.string.s_langkah_1565a), tr(R.string.s_hasil_c123e)),
             d.checks.map { listOf(it.label, it.detail) }, d.checks.map { it.status },
         )
         return ReportDoc(
-            ReportKind.diagnosis, d.title, r.name, r.lastVersion, "Saat diperiksa: ${ReportText.full(rec.at, zone)}",
+            ReportKind.diagnosis, d.title, r.name, r.lastVersion, tr(R.string.s_saat_diperiksa_ecc21, ReportText.full(rec.at, zone)),
             System.currentTimeMillis(), rec.at.takeIf { d.checks.any { it.status != Status.off } }, zone,
             ReportLine(d.status, d.summary.ifBlank { d.title }), emptyList(),
             d.checks.map { ReportLine(it.status, "${it.label}: ${it.detail}".trimEnd(':', ' ')) }, listOf(table),
             table.copy(title = "pemeriksaan", columns = listOf("langkah", "hasil")),
-            note = d.source.takeIf { it.isNotBlank() }?.let { "Sumber: $it" } ?: "",
+            note = d.source.takeIf { it.isNotBlank() }?.let { tr(R.string.s_sumber_59942, it) } ?: "",
         ) to r.id
     }
 
@@ -164,17 +167,17 @@ class ReportService(private val g: AppGraph) {
 
     private suspend fun logInsight(title: String): Pair<ReportDoc, String> {
         val rec = g.tools.recentLogInsight[title]
-            ?: throw NoData("Pola log ini tidak berasal dari analisis app. Minta analisis log lagi, lalu unduh.")
+            ?: throw NoData(tr(R.string.s_pola_log_ini_tidak_berasal_c1654))
         val r = router(rec.routerId)
         val l = rec.value
         val table = ReportTable(
-            "Pola", listOf("Pola", "Jumlah", "Contoh"),
+            tr(R.string.s_pola_0ae02), listOf(tr(R.string.s_pola_0ae02), tr(R.string.s_jumlah_755c9), tr(R.string.s_contoh_bbbaa)),
             l.groups.map { listOf(it.template, Fmt.int(it.count), it.example) }, l.groups.map { it.status }, setOf(1),
         )
         return ReportDoc(
-            ReportKind.loginsight, l.title.ifBlank { "Pola log" }, r.name, r.lastVersion, l.title.ifBlank { "Log tersimpan" },
+            ReportKind.loginsight, l.title.ifBlank { tr(R.string.s_pola_log_bfa75) }, r.name, r.lastVersion, l.title.ifBlank { tr(R.string.s_log_tersimpan_93da1) },
             System.currentTimeMillis(), g.db.logs().latest(r.id), zone,
-            ReportLine(l.status, l.summary.ifBlank { "Tidak ada pola menonjol." }), emptyList(),
+            ReportLine(l.status, l.summary.ifBlank { tr(R.string.s_tidak_ada_pola_menonjol_dee5c) }), emptyList(),
             l.groups.take(8).map { ReportLine(it.status, "${it.template} (${Fmt.int(it.count)}×)") }, listOf(table),
             ReportTable("pola", listOf("pola", "jumlah", "contoh"), l.groups.map { listOf(it.template, it.count.toString(), it.example) }, l.groups.map { it.status }),
             note = l.coverage,
@@ -190,13 +193,13 @@ class ReportService(private val g: AppGraph) {
         val ov = (if (fresh) g.tools.cachedOverview(r) else null) ?: g.tools.overview(r.id)
         val r2 = g.db.routers().get(r.id) ?: r
         val table = ReportTable(
-            "Rincian", listOf("Data", "Nilai"),
+            tr(R.string.s_rincian_c9240), listOf(tr(R.string.s_data_e5e42), tr(R.string.s_nilai_74c54)),
             ov.facts.map { listOf(it.label, it.value) } + ov.stats.map { listOf(it.label, (it.value + " " + it.unit).trim()) },
             ov.facts.map { it.status } + ov.stats.map { it.status }, setOf(1),
         )
         return ReportDoc(
-            ReportKind.dashboard, "Ringkasan ${r.name}", r.name, r2.lastVersion,
-            r2.lastOverviewAt?.let { "Kondisi saat ${ReportText.full(it, zone)}" } ?: "Belum ada kondisi yang tersimpan dari router",
+            ReportKind.dashboard, tr(R.string.s_ringkasan_1d23b, r.name), r.name, r2.lastVersion,
+            r2.lastOverviewAt?.let { tr(R.string.s_kondisi_saat_ee5b0, ReportText.full(it, zone)) } ?: tr(R.string.s_belum_ada_kondisi_yang_tersimpan_e2b9b),
             System.currentTimeMillis(), r2.lastOverviewAt, zone,
             ReportLine(ov.status, ov.verdict), ov.stats.map(::stat),
             listOfNotNull(ov.summary.takeIf { it.isNotBlank() }?.let { ReportLine(Status.normal, it) }) + ov.facts.map { ReportLine(it.status, "${it.label}: ${it.value}") },
@@ -212,7 +215,7 @@ class ReportService(private val g: AppGraph) {
         val r = router(null)
         val now = System.currentTimeMillis()
         val s = g.history.summary(r.id, hours, now)
-        if (s.samples == 0) throw NoData("Belum ada sampel tersimpan untuk ${RangeSummary.spanText(hours)} terakhir. Buka Pantau atau jalankan pantauan dulu.")
+        if (s.samples == 0) throw NoData(tr(R.string.s_belum_ada_sampel_tersimpan_untuk_9c110, RangeSummary.spanText(hours)))
         val rows = g.db.metrics().rows(r.id, s.from)
         // Ringkasan per jam (PDF) dari sampel mentah; CSV = sampel mentah apa adanya.
         val hourly = rows.groupBy { it.t / 3_600_000L }.toSortedMap().map { (h, list) ->
@@ -228,22 +231,22 @@ class ReportService(private val g: AppGraph) {
             )
         }
         val stats = listOf(
-            ReportStat("CPU rata-rata", s.cpuAvg?.let { "${it.toInt()}" } ?: "–", "%", s.cpuStatus),
-            ReportStat("CPU puncak", s.cpuMax?.let { "${it.toInt()}" } ?: "–", "%"),
-            ReportStat("Puncak WAN", s.wanPeakBps?.let { Fmt.bpsParts(it.toLong()).first } ?: "–", s.wanPeakBps?.let { Fmt.bpsParts(it.toLong()).second } ?: "", s.wanStatus),
-            ReportStat("Client maks", s.clientsMax?.let { Fmt.int(it.toLong()) } ?: "–", "client"),
-            ReportStat("Ping rata-rata", s.pingAvgMs?.let { "${it.toInt()}" } ?: "–", "ms", s.pingStatus),
+            ReportStat(tr(R.string.s_cpu_rata_rata_616f4), s.cpuAvg?.let { "${it.toInt()}" } ?: "–", "%", s.cpuStatus),
+            ReportStat(tr(R.string.s_cpu_puncak_8bde2), s.cpuMax?.let { "${it.toInt()}" } ?: "–", "%"),
+            ReportStat(tr(R.string.s_puncak_wan_9beaa), s.wanPeakBps?.let { Fmt.bpsParts(it.toLong()).first } ?: "–", s.wanPeakBps?.let { Fmt.bpsParts(it.toLong()).second } ?: "", s.wanStatus),
+            ReportStat(tr(R.string.s_client_maks_e6ae9), s.clientsMax?.let { Fmt.int(it.toLong()) } ?: "–", "client"),
+            ReportStat(tr(R.string.s_ping_rata_rata_bcd9c), s.pingAvgMs?.let { "${it.toInt()}" } ?: "–", "ms", s.pingStatus),
         )
-        val table = ReportTable("Per jam", listOf("Jam", "CPU rata", "Puncak WAN", "Client maks", "Ping rata"), hourly, monoCols = setOf(0, 1, 2, 3, 4))
+        val table = ReportTable(tr(R.string.s_per_jam_24776), listOf("Jam", tr(R.string.s_cpu_rata_3b45e), tr(R.string.s_puncak_wan_9beaa), tr(R.string.s_client_maks_e6ae9), tr(R.string.s_ping_rata_31f49)), hourly, monoCols = setOf(0, 1, 2, 3, 4))
         return ReportDoc(
-            ReportKind.range, "Laporan ${RangeSummary.spanText(hours)} · ${r.name}", r.name, r.lastVersion,
+            ReportKind.range, tr(R.string.s_laporan_31b05, RangeSummary.spanText(hours), r.name), r.name, r.lastVersion,
             "${ReportText.full(s.from, zone)} – ${ReportText.full(now, zone)}", now, s.lastT, zone,
             ReportLine(s.status, s.verdict + (s.reasons.takeIf { it.isNotEmpty() }?.joinToString(prefix = ": ") { it.second } ?: ".")),
             stats,
             s.reasons.map { ReportLine(it.first, it.second) },
             listOfNotNull(table, logPatterns(r.id, s.from, now), changes(r.id, s.from, now)),
             ReportTable("sampel", listOf("waktu", "metrik", "nilai"), rows.map { listOf(ReportText.short(it.t, zone), it.metric, it.value.toString()) }, monoCols = setOf(0, 2)),
-            note = "Disusun dari ${Fmt.int(s.samples.toLong())} sampel yang tersimpan di HP saat app atau pantauan berjalan; jeda tanpa sampel tidak tercakup.",
+            note = tr(R.string.s_disusun_dari_sampel_yang_tersimpan_b88e7, Fmt.int(s.samples.toLong())),
         ) to r.id
     }
 
@@ -254,22 +257,22 @@ class ReportService(private val g: AppGraph) {
      * ([doc] keluaran [build]); hasilnya disaring lagi. Gagal → laporan tetap jadi tanpa bagian ini.
      */
     suspend fun withAiSummary(doc: ReportDoc): ReportDoc {
-        val client = g.llmClient() ?: throw NoData("Model AI belum diatur.")
+        val client = g.llmClient() ?: throw NoData(tr(R.string.s_model_ai_belum_diatur_ab20d))
         val body = buildString {
             appendLine("${doc.title} · ${doc.router}")
             ReportText.header(doc).forEach { (k, v) -> appendLine("$k: $v") }
-            doc.verdict?.let { appendLine("Vonis (${ReportText.statusWord(it.status)}): ${it.text}") }
+            doc.verdict?.let { appendLine(tr(R.string.s_vonis_ce958, ReportText.statusWord(it.status), it.text)) }
             doc.stats.forEach { appendLine("${it.label}: ${it.value} ${it.unit}".trim()) }
             doc.highlights.forEach { appendLine("- ${it.text}") }
             doc.tables.forEach { t -> appendLine(t.title + ": " + t.rows.take(30).joinToString(" | ") { it.joinToString(", ") }) }
         }.take(12_000)
-        val system = "Kamu merangkum laporan jaringan MikroTik untuk admin. Tulis 3–5 kalimat Bahasa Indonesia, teks biasa tanpa markdown. " +
-            "Gunakan hanya angka yang ada di laporan. Jangan menyarankan perintah RouterOS."
+        val system = tr(R.string.s_kamu_merangkum_laporan_jaringan_mikrotik_53aa0) +
+            tr(R.string.s_gunakan_hanya_angka_yang_ada_13222)
         val sb = StringBuilder()
         withTimeout(60_000) {
             client.stream(system, listOf(LlmMessage("user", g.secretFilter.text(body))), 600).collect { ev -> if (ev is LlmEvent.Delta) sb.append(ev.text) }
         }
-        val text = sb.toString().trim().ifBlank { throw NoData("Model tidak mengembalikan ringkasan.") }
+        val text = sb.toString().trim().ifBlank { throw NoData(tr(R.string.s_model_tidak_mengembalikan_ringkasan_48a06)) }
         return ReportSanitizer.apply(doc.copy(aiSummary = text), g.secretFilter)
     }
 }
