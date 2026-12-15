@@ -13,11 +13,7 @@ There is no middle server. The phone talks directly to the router (WinBox protoc
 
 | Agent process panel | Interactive diagnosis | Live interface sheet | Pantau (monitor) |
 |---|---|---|---|
-| ![](docs/media/process.png) | ![](docs/media/diagnosis.png) | ![](docs/media/iface-live.png) | ![](docs/media/pantau.png) |
-
-![Demo GIF](docs/media/demo.gif)
-
-_(Images live in `docs/media/`; customer names in them are fictional or blurred.)_
+| ![](docs/media/1-Agent-process-panel.png) | ![](docs/media/2-Interactive-diagnosis.png) | ![](docs/media/3-Live-interface-sheet.png) | ![](docs/media/4-Pantau-monitor.png) |
 
 ## How OpenUI is used
 
